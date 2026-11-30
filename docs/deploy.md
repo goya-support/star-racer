@@ -243,7 +243,7 @@ the machine's port 80.
 Since v0.1.7, at the user's word ("Un site pour [le domaine] qui englobe le jeu"), the site's domain
 is a site with the game inside it, rather than the game alone:
 
-- `/` is `site/index.html`: the poster behind the title, BETA, a countdown to the release on
+- `/` is `site/index.html`, laid out anew in v1.0.0-rc.20 as the game's first screen is (the user's word on 2026-11-27, "Améliore/refonds l'accueil"): a shot of the race full screen, and down the left the logo, BETA and BY JOKO GAMES, the title on one line, PLAY NOW and DOWNLOAD as the game's menu buttons, the release's countdown; then the game in three cards and three lines (turbo, garage, editor), HOW TO DRIVE with the default keys and buttons, the Hippodrome, and the beta with the ways in again; the studio's logo in the footer. Its shots (`hero.jpg`, `hippodrome.jpg`) are the client's `--clean` captures at 1920 by 1080, made JPEG with ffmpeg; `logo.png` and `joko.png` are the logos at 96 pixels. Before it: the poster behind the title, BETA, a countdown to the release on
   January 1, 2027, PLAY IN YOUR BROWSER and DOWNLOAD, the game in a few cards, the two circuits, the beta and how to send feedback. The game's look: black, neon
   blue, magenta, the beta's amber, and its own font, Saira, served from the site (`site/fonts`), so
   the site asks nothing of another server. Images in `site/img`, taken from the trailer's take.

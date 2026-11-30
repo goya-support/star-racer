@@ -5,7 +5,12 @@
 //! ranked; by **signing in** to their account, with its name and password; or by creating a **new
 //! account**. A device that signed in stays signed in, the server knowing it by its key: the card
 //! then only says who the player is, with a way to sign out. Whichever it is, a race is one press
-//! away: QUICK PLAY, or QUEUE FOR RANKED beside it. Everything else waits under them.
+//! away: QUICK PLAY, or QUEUE FOR RANKED under it. Everything else waits under them.
+//!
+//! Since v1.0.0-rc.20 (the user's word on 2026-11-27, "Améliore/refonds l'accueil", and their
+//! choice of a menu on the left with the car): the title and the menu down the left, one line each
+//! as a racing game's menu reads, the player's car turning on the right, and who they play as on a
+//! card under it.
 //!
 //! It is also the screen a player comes back to, still connected: pressing a button as someone
 //! else connects again, and otherwise acts at once.
@@ -37,6 +42,7 @@ use crate::lobby::{Ladder, Notice};
 use crate::net::{Connection, NetEvent, Network};
 use crate::nickname;
 use crate::preferences::StoredPreferences;
+use crate::race::{CarAssets, spawn_car};
 use crate::reconnect::Reconnect;
 use crate::screen::{AfterLobby, Intent, Screen};
 use crate::settings::{Script, ScriptedLogin};
@@ -55,7 +61,15 @@ impl Plugin for LoginPlugin {
             .add_systems(Update, remember_account)
             .add_systems(
                 Update,
-                (carry_out_intent, reroll_shortcut, tab_shortcut, update_login, play_another_round)
+                (
+                    carry_out_intent,
+                    reroll_shortcut,
+                    tab_shortcut,
+                    update_login,
+                    play_another_round,
+                    spawn_menu_car,
+                    turn_menu_car,
+                )
                     .run_if(in_state(Screen::Login)),
             );
     }
@@ -384,110 +398,202 @@ fn spawn_login(
         })
         .id();
 
-    let identity_half = commands
-        .spawn(Node {
-            flex_direction: FlexDirection::Column,
-            flex_grow: 1.0,
-            flex_basis: touchscreen.pick(Val::Auto, px(0)),
-            justify_content: JustifyContent::Center,
-            row_gap: px(pick(10.0, 6.0)),
-            ..default()
-        })
-        .add_children(&[tabs, signed_in, guest, account])
-        .with_children(|card| {
-            // Texts that come and go sit in a box of fixed minimum height, so the card does not
-            // jump when they change.
-            card.spawn(Node {
-                // None for a guest, who needs no help: the card is lighter without it.
-                min_height: px(0),
-                ..default()
-            })
-            .with_child((
-                FieldHelp,
-                Text::default(),
-                fonts.text(14.0, 400),
-                TextColor(theme::TEXT_DIM),
-            ));
-            card.spawn(Node {
-                min_height: px(pick(22.0, 18.0)),
-                justify_content: JustifyContent::Center,
-                ..default()
-            })
-            .with_child((
-                Status,
-                Text::default(),
-                fonts.text(15.0, 500),
-                TextColor(theme::TEXT_DIM),
-                TextLayout::justify(Justify::Center),
-            ));
-        })
-        .id();
-
-    // The two ways into a race, as big as the screen allows: the reason anyone opened the game.
-    let mut quick_play_button = None;
-    let actions_half = commands
-        .spawn(Node {
-            flex_direction: FlexDirection::Column,
-            flex_shrink: 0.0,
-            width: touchscreen.pick(percent(100), px(310)),
-            justify_content: JustifyContent::Center,
-            row_gap: px(pick(10.0, 7.0)),
-            ..default()
-        })
-        .with_children(|actions| {
-            let big = |height: f32| Node {
-                height: px(height),
-                justify_content: JustifyContent::Center,
-                align_items: AlignItems::Center,
-                border: px(1.5).all(),
-                border_radius: BorderRadius::all(px(theme::RADIUS_SMALL)),
-                ..default()
-            };
-            quick_play_button = Some(
-                actions
-                    .spawn((
-                        ActionButton,
-                        QuickPlayButton,
-                        button_of_size(&fonts, ButtonKind::Primary, tr("QUICK PLAY"), pick(30.0, 28.0)),
-                    ))
-                    .insert(big(pick(78.0, 72.0)))
-                    .observe(quick_play)
-                    .id(),
-            );
-            actions
-                .spawn((
-                    ActionButton,
-                    RankedButton,
-                    button_of_size(&fonts, ButtonKind::Ranked, RANKED_LABEL, pick(20.0, 18.0)),
-                ))
-                .insert(big(pick(56.0, 52.0)))
-                .observe(toggle_ranked);
-            actions.spawn((
-                RankLine,
-                Text::default(),
-                fonts.caption(13.0),
-                theme::CAPTION_SPACING,
-                TextColor(theme::TEXT_DIM),
-                TextLayout::justify(Justify::Center),
-            ));
-        })
-        .id();
-
-    let card = commands
+    // Who the player comes in as: a card in the bottom right corner, under their car (since
+    // v1.0.0-rc.20, the user's choice on 2026-11-27 for a new first screen, "Menu à gauche,
+    // voiture"). The sign-in parts stay for a device signed in before and for the tests.
+    let identity = commands
         .spawn((
             Node {
-                width: px(pick(440.0, 680.0)),
-                flex_direction: touchscreen.pick(FlexDirection::Column, FlexDirection::Row),
-                column_gap: px(18),
-                padding: px(pick(24.0, 12.0)).all(),
-                row_gap: px(pick(14.0, 7.0)),
+                position_type: PositionType::Absolute,
+                right: px(pick(64.0, 18.0)),
+                bottom: px(pick(78.0, 14.0)),
+                width: px(pick(360.0, 300.0)),
+                flex_direction: FlexDirection::Column,
+                padding: px(pick(18.0, 10.0)).all(),
+                row_gap: px(pick(8.0, 5.0)),
                 border: px(1).all(),
                 border_radius: BorderRadius::all(px(theme::RADIUS)),
                 ..default()
             },
             panel(),
         ))
-        .add_children(&[identity_half, actions_half])
+        .add_children(&[tabs, signed_in, guest, account])
+        .with_children(|card| {
+            card.spawn((
+                FieldHelp,
+                Text::default(),
+                fonts.text(13.0, 400),
+                TextColor(theme::TEXT_DIM),
+            ));
+        })
+        .id();
+
+    // The menu, down the left: the title, the two ways into a race as big as the column allows,
+    // then everything else, one line each, as a racing game's menu reads.
+    let mut quick_play_button = None;
+    let menu = commands
+        .spawn(Node {
+            width: px(pick(420.0, 330.0)),
+            height: percent(100),
+            flex_direction: FlexDirection::Column,
+            padding: UiRect::new(px(pick(72.0, 22.0)), px(0), px(pick(52.0, 12.0)), px(0)),
+            row_gap: px(pick(10.0, 5.0)),
+            flex_shrink: 0.0,
+            ..default()
+        })
+        .with_children(|menu| {
+            menu.spawn((
+                Text::new("STAR RACER"),
+                fonts.display(pick(64.0, 34.0)),
+                TextColor(theme::TEXT),
+                TextShadow {
+                    offset: Vec2::new(4.0, 4.0),
+                    color: theme::NEON.with_alpha(0.8),
+                },
+                TextLayout::no_wrap(),
+            ));
+            // Under the title, what this is: a beta (an alpha until v0.1.5), which version (since
+            // v0.1.78, the user's word "Indique clairement la version du jeu et \"alpha\" sur la
+            // page d'accueil"), and the studio (since v1.0.0-rc13, "Je suis maintenant la (presque)
+            // entreprise Joko Games, indique le ou c'est pertinent").
+            menu.spawn(Node {
+                align_items: AlignItems::Center,
+                column_gap: px(10),
+                margin: UiRect::bottom(px(pick(22.0, 4.0))),
+                ..default()
+            })
+            .with_children(|badge| {
+                badge
+                    .spawn((
+                        Node {
+                            padding: UiRect::axes(px(pick(10.0, 8.0)), px(2)),
+                            border: px(1.5).all(),
+                            border_radius: BorderRadius::MAX,
+                            ..default()
+                        },
+                        BorderColor::all(theme::AMBER),
+                        BackgroundColor(theme::AMBER.with_alpha(0.14)),
+                    ))
+                    .with_child((
+                        Text::new("BETA"),
+                        fonts.caption(pick(13.0, 10.0)),
+                        theme::CAPTION_SPACING,
+                        TextColor(theme::AMBER),
+                    ));
+                badge.spawn((
+                    Text::new(super::version()),
+                    fonts.caption(pick(14.0, 11.0)),
+                    theme::CAPTION_SPACING,
+                    TextColor(theme::TEXT_DIM),
+                    theme::TEXT_SHADOW,
+                ));
+                badge.spawn((
+                    Text::new("BY JOKO GAMES"),
+                    fonts.caption(pick(14.0, 11.0)),
+                    theme::CAPTION_SPACING,
+                    TextColor(theme::TEXT_FAINT),
+                    theme::TEXT_SHADOW,
+                ));
+            });
+
+            let big = |height: f32| Node {
+                height: px(height),
+                padding: UiRect::horizontal(px(pick(22.0, 14.0))),
+                justify_content: JustifyContent::FlexStart,
+                align_items: AlignItems::Center,
+                border: px(1.5).all(),
+                border_radius: BorderRadius::all(px(theme::RADIUS_SMALL)),
+                ..default()
+            };
+            quick_play_button = Some(
+                menu.spawn((
+                    ActionButton,
+                    QuickPlayButton,
+                    button_of_size(&fonts, ButtonKind::Primary, tr("QUICK PLAY"), pick(30.0, 22.0)),
+                ))
+                .insert(big(pick(66.0, 46.0)))
+                .observe(quick_play)
+                .id(),
+            );
+            menu.spawn((
+                ActionButton,
+                RankedButton,
+                button_of_size(&fonts, ButtonKind::Ranked, RANKED_LABEL, pick(19.0, 15.0)),
+            ))
+            .insert(big(pick(50.0, 38.0)))
+            .observe(toggle_ranked);
+            menu.spawn((
+                RankLine,
+                Text::default(),
+                fonts.caption(pick(12.0, 10.0)),
+                theme::CAPTION_SPACING,
+                TextColor(theme::TEXT_DIM),
+                Node {
+                    margin: UiRect::bottom(px(pick(14.0, 3.0))),
+                    ..default()
+                },
+            ));
+
+            // Everything that is not getting straight into a race: one line each on a desk, a
+            // grid on a phone's short screen.
+            menu.spawn(Node {
+                flex_direction: touchscreen.pick(FlexDirection::Column, FlexDirection::Row),
+                flex_wrap: touchscreen.pick(FlexWrap::NoWrap, FlexWrap::Wrap),
+                row_gap: px(pick(2.0, 5.0)),
+                column_gap: px(6),
+                ..default()
+            })
+            .with_children(|list| {
+                let line = || Node {
+                    width: touchscreen.pick(percent(100), px(96)),
+                    padding: UiRect::axes(px(pick(16.0, 6.0)), px(pick(8.0, 6.0))),
+                    justify_content: touchscreen.pick(JustifyContent::FlexStart, JustifyContent::Center),
+                    align_items: AlignItems::Center,
+                    border: px(1.5).all(),
+                    border_radius: BorderRadius::all(px(theme::RADIUS_SMALL)),
+                    ..default()
+                };
+                let size = pick(18.0, 12.0);
+                let item = |label: &'static str| button_of_size(&fonts, ButtonKind::Quiet, label, size);
+                list.spawn((ActionButton, item("LOBBIES")))
+                    .insert(line())
+                    .observe(browse);
+                // Needs nobody to come in as and no server: always there, as the settings are.
+                list.spawn(item("GARAGE")).insert(line()).observe(open_garage);
+                // The level editor (since v1.0.0-rc11; docs/editor.md). Not on a phone: it is
+                // laid out for a mouse.
+                if !touchscreen.0 {
+                    list.spawn((ActionButton, item("EDITOR")))
+                        .insert(line())
+                        .observe(open_editor);
+                }
+                list.spawn((ActionButton, LeaderboardButton, item("LEADERBOARD")))
+                    .insert(line())
+                    .observe(ask_for_leaderboard);
+                list.spawn(item("SETTINGS")).insert(line()).observe(open_settings);
+                // A page cannot close the tab it is in, so only the native game has a way out.
+                if cfg!(not(target_arch = "wasm32")) {
+                    list.spawn(item("QUIT")).insert(line()).observe(quit);
+                }
+                // In its place on a phone's browser, the way to the whole screen.
+                if full_screen_wanted(*touchscreen) {
+                    list.spawn((FullScreenButton, item("FULL SCREEN")))
+                        .insert(line());
+                }
+            });
+            // What the connection is doing, under the menu.
+            menu.spawn(Node {
+                min_height: px(pick(22.0, 16.0)),
+                margin: UiRect::top(px(pick(8.0, 3.0))),
+                ..default()
+            })
+            .with_child((
+                Status,
+                Text::default(),
+                fonts.text(pick(15.0, 12.0), 500),
+                TextColor(theme::TEXT_DIM),
+            ));
+        })
         .id();
 
     // Enter in a field signs in: it never starts a race (since v1.0.0-rc3).
@@ -501,141 +607,25 @@ fn spawn_login(
             Node {
                 width: percent(100),
                 height: percent(100),
-                flex_direction: FlexDirection::Column,
-                align_items: AlignItems::Center,
-                justify_content: JustifyContent::Center,
+                flex_direction: FlexDirection::Row,
                 ..default()
             },
-            BackgroundGradient::from(LinearGradient::to_bottom(vec![
-                ColorStop::new(Color::srgba(0.0, 0.0, 0.0, 0.75), percent(0)),
-                ColorStop::new(Color::srgba(0.0, 0.0, 0.0, 0.1), percent(55)),
-                ColorStop::new(Color::srgba(0.0, 0.0, 0.0, 0.55), percent(100)),
+            // Dark behind the menu, clear over the car.
+            BackgroundGradient::from(LinearGradient::to_right(vec![
+                ColorStop::new(Color::srgba(0.0, 0.0, 0.0, 0.82), percent(0)),
+                ColorStop::new(Color::srgba(0.0, 0.0, 0.0, 0.55), percent(30)),
+                ColorStop::new(Color::srgba(0.0, 0.0, 0.0, 0.0), percent(58)),
             ])),
         ))
+        .add_children(&[menu, identity])
         .with_children(|root| {
-            root.spawn((
-                Text::new("STAR RACER"),
-                fonts.display(pick(72.0, 40.0)),
-                TextColor(theme::TEXT),
-                TextShadow {
-                    offset: Vec2::new(4.0, 4.0),
-                    color: theme::NEON.with_alpha(0.8),
-                },
-            ));
-            // Under the title, what this is: a beta (an alpha until v0.1.5), and which version (since
-            // v0.1.78, the user's word "Indique clairement la version du jeu et \"alpha\" sur la page
-            // d'accueil"). Amber, the beta panel's color.
-            root.spawn(Node {
-                align_items: AlignItems::Center,
-                column_gap: px(10),
-                margin: UiRect::vertical(px(pick(4.0, 2.0))),
-                ..default()
-            })
-            .with_children(|badge| {
-                badge
-                    .spawn((
-                        Node {
-                            padding: UiRect::axes(px(pick(12.0, 9.0)), px(pick(3.0, 2.0))),
-                            border: px(1.5).all(),
-                            border_radius: BorderRadius::MAX,
-                            ..default()
-                        },
-                        BorderColor::all(theme::AMBER),
-                        BackgroundColor(theme::AMBER.with_alpha(0.14)),
-                    ))
-                    .with_child((
-                        Text::new("BETA"),
-                        fonts.caption(pick(15.0, 11.0)),
-                        theme::CAPTION_SPACING,
-                        TextColor(theme::AMBER),
-                    ));
-                badge.spawn((
-                    Text::new(super::version()),
-                    fonts.caption(pick(16.0, 12.0)),
-                    theme::CAPTION_SPACING,
-                    TextColor(theme::TEXT_DIM),
-                    theme::TEXT_SHADOW,
-                ));
-                // The studio (since v1.0.0-rc13, the user's word on 2026-11-25: "Je suis maintenant la
-                // (presque) entreprise Joko Games, indique le ou c'est pertinent").
-                badge.spawn((
-                    Text::new("BY JOKO GAMES"),
-                    fonts.caption(pick(16.0, 12.0)),
-                    theme::CAPTION_SPACING,
-                    TextColor(theme::TEXT_FAINT),
-                    theme::TEXT_SHADOW,
-                ));
-            });
-            root.spawn(Node {
-                height: px(pick(10.0, 4.0)),
-                ..default()
-            });
-        })
-        .add_child(card)
-        .with_children(|root| {
-            // Under the card, everything that is not getting straight into a race.
-            root.spawn(Node {
-                column_gap: px(10),
-                margin: UiRect::top(px(pick(14.0, 6.0))),
-                ..default()
-            })
-            .with_children(|row| {
-                let small = |width: f32| Node {
-                    width: px(width),
-                    padding: UiRect::axes(px(12), px(9)),
-                    justify_content: JustifyContent::Center,
-                    align_items: AlignItems::Center,
-                    border: px(1.5).all(),
-                    border_radius: BorderRadius::all(px(theme::RADIUS_SMALL)),
-                    ..default()
-                };
-                row.spawn((ActionButton, button(&fonts, ButtonKind::Quiet, "LOBBIES")))
-                    .insert(small(120.0))
-                    .observe(browse);
-                row.spawn((
-                    ActionButton,
-                    LeaderboardButton,
-                    button(&fonts, ButtonKind::Quiet, "LEADERBOARD"),
-                ))
-                .insert(small(170.0))
-                .observe(ask_for_leaderboard);
-                // The level editor, made again from nothing (since v1.0.0-rc11, the user's word on
-                // 2026-11-25; docs/editor.md). Not on a phone: it is laid out for a mouse.
-                if !touchscreen.0 {
-                    row.spawn((ActionButton, button(&fonts, ButtonKind::Quiet, "EDITOR")))
-                        .insert(small(120.0))
-                        .observe(open_editor);
-                }
-                // Needs nobody to come in as and no server: always there, as the settings are.
-                row.spawn(button(&fonts, ButtonKind::Quiet, "GARAGE"))
-                    .insert(small(120.0))
-                    .observe(open_garage);
-                row.spawn(button(&fonts, ButtonKind::Quiet, "SETTINGS"))
-                    .insert(small(130.0))
-                    .observe(open_settings);
-                // A page cannot close the tab it is in, so only the native game has a way out.
-                if cfg!(not(target_arch = "wasm32")) {
-                    row.spawn(button(&fonts, ButtonKind::Quiet, "QUIT"))
-                        .insert(small(120.0))
-                        .observe(quit);
-                }
-                // In its place on a phone's browser, the way to the whole screen.
-                if full_screen_wanted(*touchscreen) {
-                    row.spawn((
-                        FullScreenButton,
-                        button(&fonts, ButtonKind::Quiet, "FULL SCREEN"),
-                    ))
-                    .insert(small(170.0));
-                }
-            });
             root.spawn((
                 Node {
                     position_type: PositionType::Absolute,
                     left: px(28),
-                    right: px(28),
+                    right: px(64),
                     bottom: px(22),
-                    // Both on the right: the beta panel holds the bottom left corner, and the
-                    // address drawn there went under it (the user's report of 2026-11-23).
+                    // On the right: the beta panel holds the bottom left corner.
                     justify_content: JustifyContent::FlexEnd,
                     column_gap: px(28),
                     align_items: AlignItems::Center,
@@ -668,6 +658,61 @@ fn spawn_login(
         _ => quick_play_button.expect("spawned above"),
     };
     focus.set(target, FocusCause::Navigated);
+}
+
+/// The player's car on the first screen, right of the menu, turning slowly under a light of its
+/// own as in the garage (since v1.0.0-rc.20).
+#[derive(Component)]
+struct MenuCar;
+
+/// Where the car stands in front of the menu camera: right of the menu, above the player's card.
+const MENU_CAR_AT: Vec3 = Vec3::new(3.1, 0.0, -11.5);
+/// How fast it turns, in radians per second.
+const MENU_CAR_TURN: f32 = 0.3;
+
+fn spawn_menu_car(
+    mut commands: Commands,
+    assets: Option<ResMut<CarAssets>>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    preferences: Res<StoredPreferences>,
+    cars: Query<(), With<MenuCar>>,
+) {
+    // Once on each visit, and not before the cars' meshes exist: the first screen is entered
+    // before the startup that makes them.
+    let Some(mut assets) = assets.filter(|_| cars.is_empty()) else {
+        return;
+    };
+    let look = preferences.get().car_look();
+    spawn_car(
+        &mut commands,
+        &mut assets,
+        &mut meshes,
+        look,
+        None,
+        false,
+        (
+            MenuCar,
+            DespawnOnExit(Screen::Login),
+            Transform::from_translation(MENU_CAR_AT).with_rotation(Quat::from_rotation_y(-0.7)),
+            Visibility::default(),
+        ),
+    );
+    commands.spawn((
+        DespawnOnExit(Screen::Login),
+        PointLight {
+            intensity: 250_000.0,
+            range: 30.0,
+            color: Color::srgb(0.85, 0.9, 1.0),
+            ..default()
+        },
+        Transform::from_translation(MENU_CAR_AT + Vec3::new(-2.0, 5.0, 4.0)),
+    ));
+}
+
+fn turn_menu_car(time: Res<Time>, mut cars: Query<&mut Transform, With<MenuCar>>) {
+    for mut transform in &mut cars {
+        transform.rotate_y(MENU_CAR_TURN * time.delta_secs());
+    }
 }
 
 /// A die, drawn with nodes, for the button that rolls a new guest name.

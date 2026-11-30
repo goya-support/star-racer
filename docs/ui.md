@@ -22,7 +22,7 @@ once connected, at once if they already are. `JoinedLobby` moves them into a lob
 disconnection or rejection goes back to the first screen, which says why, and so does the end of a
 ranked match. Each screen's entities despawn when it is left.
 
-- **Login** (`login.rs`): the title, a nickname field already filled in, with the nickname last
+- **Login** (`login.rs`): **Laid out anew in v1.0.0-rc.20** (the user's word on 2026-11-27, "Améliore/refonds l'accueil", and their choice of "Menu à gauche, voiture"): the title, BETA, the version and BY JOKO GAMES at the top of a column down the left, QUICK PLAY and QUEUE FOR RANKED under them as wide as the column with the ladder line, then LOBBIES, GARAGE, EDITOR, LEADERBOARD, SETTINGS and QUIT one line each, as a racing game's menu reads (a grid of small buttons on a phone), and the connection's status under the menu; the player's car turning on the right under a light of its own, as in the garage (`MENU_CAR_AT`, spawned once the cars' meshes exist, the first screen being entered before the startup that makes them); who the player comes in as on a card in the bottom right corner (the guest name and the dice, or the account and SIGN OUT); the screen darkened behind the menu and clear over the car. Captured at 1366 by 768, 1366 by 705 and on a phone. Before it, as follows: the title, a nickname field already filled in, with the nickname last
   played under or a generated one, and the two ways into a race as big as the screen allows:
   **QUICK PLAY**, and **QUEUE FOR RANKED** under it with where the player stands on the ladder
   (see [Quick play and ranked](ranked.md)). A race is one press away from the moment the game
