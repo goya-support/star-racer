@@ -212,6 +212,34 @@ Not seen in a browser since: the fix was measured natively, by when the pipeline
 arc itself is gone since v0.1.78, its charge read on the HUD's DRIFT arc instead; the HUD's glows
 are UI box shadows, whose pipeline the start lights make before the race.
 
+### Everything made behind a loading bar
+
+On 2026-11-30 (v1.0.0-rc.23) the user asked again: "Il faut faire quelque chose pour les temps de
+freeze en web, c'est la compilation des shaders ? On compile tout au début avec une barre de
+chargement non ?". Measured natively with the pipeline watcher, a quick play made about sixty
+pipelines on entering the lobby (the road, the city, the cars), then more mid-race, from two
+sources: what stays hidden until it is first used (a turbo skin, a trail, a car model nobody had
+shown yet), and AUTO stepping the graphics down (VERY HIGH to HIGH to MEDIUM to LOW within a
+race): every level changes how the frame is drawn -- multisampling, shadows, bloom -- and every
+pipeline depends on it, so each step made them all again, a freeze at each one.
+
+- **The loading screen** (`warm_up.rs`, `Screen::Loading`, the first screen before the first
+  screen). Once the renderer has said what the machine is and the level is fitted to it, it sets in
+  front of the menu's camera, under its fog as a race has one, one piece after the other so the bar
+  moves between them: the Hippodrome's road and scenery, its city, the six cars, a trail, every turbo
+  skin burning, a jump's ring; the bar is the gauges' own arc. A render-world system counts the
+  pipelines made and those still being made, shared with the main world through atomics; the next
+  piece is set once none has been asked for in 8 frames, and the first screen comes once the last
+  is set and nothing has moved for 30 frames (25 seconds at most, whatever happens). The pipelines
+  stay in the cache for the run. Natively it takes 2 seconds and makes 52 pipelines on this machine.
+- **AUTO steps down after the race**, not during it (`quality.rs`, `pending`): a race running slow is
+  noted, and drawn at the lower level from its results on.
+
+Checked natively with `--log debug`: a whole quick play race of five laps, drifting, firing the
+turbo, with three bots, made no pipeline; the four made after the loading were the first screen's
+own (its grid, a UI gradient and box shadow), before the lobby was joined. A level chosen by hand
+in GRAPHICS & SOUND still makes them again, once, where the player chose it.
+
 ## Size
 
 The module is downloaded whole before the first frame, so its size is the wait of a first visit.

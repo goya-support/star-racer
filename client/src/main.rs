@@ -37,6 +37,7 @@ mod trail;
 mod turbo_fx;
 mod ui;
 mod weight;
+mod warm_up;
 mod world;
 #[cfg(not(target_arch = "wasm32"))]
 mod update;
@@ -160,6 +161,7 @@ fn main() {
         },
     ));
     app.add_plugins(turbo_fx::TurboFxPlugin);
+    app.add_plugins(warm_up::WarmUpPlugin);
     app.add_plugins(editor::EditorPlugin);
     #[cfg(not(target_arch = "wasm32"))]
     app.add_plugins(window_icon::WindowIconPlugin);

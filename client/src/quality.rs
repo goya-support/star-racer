@@ -327,6 +327,18 @@ pub struct Quality {
     /// Seconds the frame rate has been slow, and since the last step down.
     slow: f32,
     since_step: f32,
+    /// A step down AUTO decided on during a race, put in place once the race is over (since
+    /// v1.0.0-rc.23): every level changes how the frame is drawn (multisampling, shadows, bloom),
+    /// which makes every pipeline again, and in a browser that froze the page mid-race, once at
+    /// each step (docs/web.md#shaders-compiled-mid-race).
+    pending: Option<Level>,
+}
+
+impl Quality {
+    /// Whether the look has been put in place once: the machine measured and its level chosen.
+    pub fn is_applied(&self) -> bool {
+        self.applied.is_some()
+    }
 }
 
 pub struct QualityPlugin;
@@ -340,6 +352,7 @@ impl Plugin for QualityPlugin {
             applied: None,
             slow: 0.0,
             since_step: 0.0,
+            pending: None,
         })
         .add_systems(Update, (measure_machine, follow_setting, adapt, apply).chain());
     }
@@ -434,10 +447,23 @@ fn adapt(
     mut quality: ResMut<Quality>,
     preferences: Res<StoredPreferences>,
     screen: Res<State<Screen>>,
+    current: Res<crate::lobby::CurrentLobby>,
     time: Res<Time<Real>>,
 ) {
+    let racing = *screen.get() == Screen::Lobby
+        && current.0.as_ref().is_some_and(|membership| {
+            membership.state.as_ref().is_some_and(|state| {
+                matches!(state.phase, star_racer_protocol::LobbyPhase::Racing { .. })
+            })
+        });
+    // A step decided during a race, now that it is over.
+    if !racing && let Some(lower) = quality.pending.take() {
+        info!(from = quality.level.name(), to = lower.name(), "the race is over: drawing less");
+        quality.level = lower;
+    }
     if preferences.get().graphics != Setting::Auto || *screen.get() != Screen::Lobby {
         quality.slow = 0.0;
+        quality.pending = None;
         return;
     }
     let seconds = time.delta_secs();
@@ -455,8 +481,15 @@ fn adapt(
         && quality.since_step >= SLOW_FOR * 2.0
         && let Some(lower) = quality.level.lower()
     {
-        info!(from = quality.level.name(), to = lower.name(), "frame rate too low: drawing less");
-        quality.level = lower;
+        if racing {
+            if quality.pending != Some(lower) {
+                info!(from = quality.level.name(), to = lower.name(), "frame rate too low: drawing less after the race");
+            }
+            quality.pending = Some(lower);
+        } else {
+            info!(from = quality.level.name(), to = lower.name(), "frame rate too low: drawing less");
+            quality.level = lower;
+        }
         quality.slow = 0.0;
         quality.since_step = 0.0;
     }

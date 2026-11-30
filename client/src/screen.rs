@@ -21,8 +21,11 @@ use crate::net::NetEvent;
 
 #[derive(States, Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Screen {
-    /// The first screen: a nickname, and the ways into a race.
+    /// Before the first screen: every pipeline a race needs made behind a loading bar, so a
+    /// browser does not freeze making them mid-race (`warm_up.rs`, since v1.0.0-rc.23).
     #[default]
+    Loading,
+    /// The first screen: a nickname, and the ways into a race.
     Login,
     /// Browsing lobbies, creating one.
     Lobbies,
@@ -69,8 +72,16 @@ impl Plugin for ScreenPlugin {
     }
 }
 
-fn follow_server(mut events: MessageReader<NetEvent>, mut next: ResMut<NextState<Screen>>) {
+fn follow_server(
+    mut events: MessageReader<NetEvent>,
+    screen: Res<State<Screen>>,
+    mut next: ResMut<NextState<Screen>>,
+) {
     for event in events.read() {
+        // The loading goes to the first screen by itself, which says what the connection did.
+        if *screen.get() == Screen::Loading {
+            continue;
+        }
         match event {
             NetEvent::JoinedLobby { .. } => next.set(Screen::Lobby),
             NetEvent::LobbyEnded | NetEvent::Rejected(_) | NetEvent::Disconnected(_) => {

@@ -93,10 +93,10 @@ struct TurboPiece {
 
 /// The meshes of every layer of every skin, in its color, and what they are drawn with.
 #[derive(Resource)]
-struct TurboAssets {
+pub(crate) struct TurboAssets {
     /// Per skin, per layer.
-    meshes: Vec<Vec<Handle<Mesh>>>,
-    material: Handle<StandardMaterial>,
+    pub(crate) meshes: Vec<Vec<Handle<Mesh>>>,
+    pub(crate) material: Handle<StandardMaterial>,
 }
 
 pub struct TurboFxPlugin;

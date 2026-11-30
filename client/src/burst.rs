@@ -90,7 +90,7 @@ impl Plugin for BurstPlugin {
 
 /// The ring every burst is drawn with, lying flat, one meter across at its outer edge.
 #[derive(Resource)]
-struct RingMesh(Handle<Mesh>);
+pub(crate) struct RingMesh(pub(crate) Handle<Mesh>);
 
 fn create_ring(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>) {
     let mesh = Annulus::new(0.86, 1.0).mesh().resolution(40).build();
