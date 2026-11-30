@@ -65,8 +65,18 @@ so since **v1.0.0-rc.18** they are numbered `1.0.0-rc.N`, the number behind a do
 compares as a number: rc.18, rc.19, ..., rc.100 come in order. A test holds the crates to it
 (`the_version_orders_as_the_updater_reads_it`). The same text rule makes `rc.18` older than `rc8`
 and `rc17`, so a game installed at rc7, rc8 or rc17 must be installed again by hand once, from the
-installer of rc.18 or later; after that it updates itself. The final `1.0.0` comes after every
-release candidate, whatever its number.
+installer of rc.18 or later. The final `1.0.0` comes after every release candidate, whatever its
+number.
+
+**That was not enough** (the user's report on 2026-11-27: still on rc8, even after uninstalling).
+The updater reads the feed of every published release and takes the highest version among them, so
+with rc7, rc8 and rc17 still published, a game installed at rc.19 found rc8 "newer" and went down to
+it 31 seconds after it first started (its log: "Applying package 1.0.0-rc8 to current:
+1.0.0-rc.19"). On 2026-11-30, at the user's word ("Oui, masque-les"), the releases v1.0.0-rc7, rc8
+and rc17 were made drafts again: their tags stay, nothing was deleted, and the feeds an installed
+game reads are rc.18 and later only. **A release whose version semver puts above the newest must
+never be published again**: before changing how versions are written, compare the new one with
+every published feed, not only the last.
 
 ## Verified
 
