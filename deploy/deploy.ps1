@@ -11,6 +11,8 @@
 #                                                 never written here
 #   ./deploy/deploy.ps1 -Server root@host -SkipBuild    upload what was built last time
 #   ./deploy/deploy.ps1 -Server root@host -UploadOnly  stop once the archive is on the machine
+#   ./deploy/deploy.ps1 -Server root@host -GameOnly -WebPath /star-racer
+#                                                 the game alone, its page at /star-racer/
 
 param(
     # The machine, as user@host: asked for every time, never stored (since v1.0.0-rc1).
@@ -22,7 +24,11 @@ param(
     [switch]$SkipBuild,
     # Uploads the archive and stops there, without unpacking or installing it: for a run meant
     # only to carry the build over, the install being done by hand afterwards.
-    [switch]$UploadOnly
+    [switch]$UploadOnly,
+    # The game alone, its page at the root of the web directory: no site around it, no downloads
+    # (since v1.0.0-rc.22, the user's word on 2026-11-30: "Je veux le jeu simplement à
+    # [le domaine]/star-racer"). The page plays on the server beside it (`settings::game_directory`).
+    [switch]$GameOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -96,8 +102,10 @@ if (-not $SkipBuild) {
     # The whole workspace, as run-release.ps1 builds it, so the two share one release cache. Only
     # the Windows server is taken from it: since v1.0.0-rc6 the Windows game is offered as the
     # installer of the latest GitHub release (docs/installer.md), not from this site.
-    Invoke-Checked 'building the Windows server offered for download' {
-        cargo build --locked --release --workspace
+    if (-not $GameOnly) {
+        Invoke-Checked 'building the Windows server offered for download' {
+            cargo build --locked --release --workspace
+        }
     }
 }
 
@@ -106,19 +114,23 @@ if (Test-Path $stage) {
     Remove-Item $stage -Recurse -Force
 }
 # The site at the root (site/, docs/deploy.md#the-site), the game inside it at play/ (since v0.1.7).
-$game = "$stage/web/play"
-New-Item -ItemType Directory -Path $stage, "$stage/web", $game, "$stage/web/downloads" | Out-Null
+$game = if ($GameOnly) { "$stage/web" } else { "$stage/web/play" }
+New-Item -ItemType Directory -Path $stage, "$stage/web" -Force | Out-Null
+New-Item -ItemType Directory -Path $game -Force | Out-Null
 Copy-Item 'deploy/install.sh' $stage
 Copy-Item 'target/x86_64-unknown-linux-musl/release/star-racer-server' $stage
 Copy-Item 'server/data' "$stage/data" -Recurse
-Copy-Item 'site/*' "$stage/web" -Recurse
+if (-not $GameOnly) {
+    New-Item -ItemType Directory -Path "$stage/web/downloads" | Out-Null
+    Copy-Item 'site/*' "$stage/web" -Recurse
+}
 Copy-Item 'client/web/*' $game
 # No video since v0.1.14: the trailer and the loop behind the title were taken off the site, to be
 # made again (docs/film.md#the-trailer); the site shows its poster.
 # The game server for whoever wants their own (since v0.1.14, download.html#server): the program,
 # its data folder beside it, where it looks when given none, its README and the license. For
 # Windows from the release build above, for Linux the same static binary the machine runs.
-foreach ($system in 'windows', 'linux') {
+foreach ($system in $(if ($GameOnly) { @() } else { 'windows', 'linux' })) {
     $serverPackage = "$stage/package/star-racer-server"
     New-Item -ItemType Directory -Path $serverPackage | Out-Null
     if ($system -eq 'windows') {
@@ -223,11 +235,15 @@ $hostName = $Server.Split('@')[-1]
 $url = "https://$hostName$WebPath/"
 Write-Host "==> checking $url" -ForegroundColor Cyan
 $page = Invoke-WebRequest $url -UseBasicParsing
-$served = Invoke-WebRequest "$url`play/star-racer-client_bg.wasm" -Method Head -UseBasicParsing
-$download = Invoke-WebRequest "$url`downloads/star-racer-server-windows-x86_64.zip" -Method Head -UseBasicParsing
+$moduleUrl = if ($GameOnly) { "$url`star-racer-client_bg.wasm" } else { "$url`play/star-racer-client_bg.wasm" }
+$served = Invoke-WebRequest $moduleUrl -Method Head -UseBasicParsing
+$download = if ($GameOnly) { $null } else {
+    Invoke-WebRequest "$url`downloads/star-racer-server-windows-x86_64.zip" -Method Head -UseBasicParsing
+}
 # A compressed answer carries no length, so the size is only reported when the server gives one.
 $length = $served.Headers['Content-Length'] | Select-Object -First 1
 $size = if ($length) { ', {0:n1} MB' -f ($length / 1MB) } else { '' }
 $type = $served.Headers['Content-Type'] | Select-Object -First 1
-Write-Host "    site $($page.StatusCode), game module $($served.StatusCode) ($type$size), Windows server download $($download.StatusCode)"
+$downloadStatus = if ($download) { ", Windows server download $($download.StatusCode)" } else { '' }
+Write-Host "    page $($page.StatusCode), game module $($served.StatusCode) ($type$size)$downloadStatus"
 Write-Host "Star Racer is live at $url" -ForegroundColor Green

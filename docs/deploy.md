@@ -124,6 +124,39 @@ The port is 8081 and not the default 8080, which belongs to the other game on th
 Nothing there writes to `/var/www/html` itself: the document root and whatever landing page sits
 in it belong to the site.
 
+### The machine since 2026-11-30
+
+The site's machine went offline about 2026-11-30, its domain no longer resolving. On 2026-11-30 the
+user gave a new machine and a new domain, with the word "Nouveau serveur frais, nouveau domaine
+[...]. Je veux le jeu simplement à [le domaine]/star-racer. Tu as l'install, setup etc... à
+refaire": the game alone, no site around it, at `/star-racer/` of a domain whose root is another
+site of the user's (a Rails application behind Apache, its `ProxyPass /` sending everything to it).
+Ubuntu 26.04, 2 cores, 2 GB, a disk of 35 GB; Apache, a certbot certificate and that site were
+already there. Set up by hand that day:
+
+- the `star-racer` system user and home, `/var/www/html/star-racer/`, and the unit as above, on
+  port 8081, enabled;
+- `/etc/apache2/star-racer.conf`, included in the TLS virtual host **before** the other site's proxy
+  configuration, whose `ProxyPass /` would otherwise take `/star-racer` too (the virtual host before
+  it kept beside it, `.before-star-racer.<date>`; `proxy` and `proxy_http` were already enabled):
+
+```apache
+ProxyPass /star-racer/ws http://127.0.0.1:8081/ws upgrade=websocket
+ProxyPass /star-racer !
+Alias /star-racer /var/www/html/star-racer
+<Directory "/var/www/html/star-racer">
+	Options -Indexes
+	AllowOverride None
+	Require all granted
+	AddType application/wasm .wasm
+</Directory>
+```
+
+`deploy.ps1` is given `-GameOnly -WebPath /star-racer` there: the game's page at the root of the web
+directory, no site and no downloads around it, and the check fetches `/star-racer/` and its module.
+The page plays on `/star-racer/ws`, the server beside it (`settings::game_directory`), and the native
+client's default server is the GitHub variable `GAME_SERVER`, set to that address with its path.
+
 ### The machine since 2026-11-17
 
 The machine was reinstalled again on 2026-11-17 (Ubuntu 26.04, one core, 950 MB): Apache and a
