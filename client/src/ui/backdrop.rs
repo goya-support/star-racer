@@ -21,6 +21,10 @@ const SPEED: f32 = 14.0;
 const CAMERA_HEIGHT: f32 = 3.0;
 const LOOK_AT: Vec3 = Vec3::new(0.0, 1.8, -60.0);
 const FOV: f32 = 65.0 * std::f32::consts::PI / 180.0;
+/// The garage's camera (since v1.0.0-rc.24): higher, looking down on the car on its podium, so its
+/// trail and drift marks show on the podium around it.
+const GARAGE_EYE: Vec3 = Vec3::new(0.0, 4.4, 0.0);
+const GARAGE_LOOK_AT: Vec3 = Vec3::new(0.0, -0.3, -8.5);
 
 pub struct BackdropPlugin;
 
@@ -69,13 +73,18 @@ fn show(
 /// the first frame after.
 fn frame_camera(
     mut commands: Commands,
+    screen: Res<State<Screen>>,
     mut cameras: Query<
         (Entity, &mut Transform, &mut Projection, Has<DistanceFog>),
         With<MainCamera>,
     >,
 ) {
     for (camera, mut transform, mut projection, has_fog) in &mut cameras {
-        let pose = Transform::from_xyz(0.0, CAMERA_HEIGHT, 0.0).looking_at(LOOK_AT, Vec3::Y);
+        let pose = if *screen.get() == Screen::Garage {
+            Transform::from_translation(GARAGE_EYE).looking_at(GARAGE_LOOK_AT, Vec3::Y)
+        } else {
+            Transform::from_xyz(0.0, CAMERA_HEIGHT, 0.0).looking_at(LOOK_AT, Vec3::Y)
+        };
         transform.set_if_neq(pose);
         if let Projection::Perspective(perspective) = projection.as_mut()
             && perspective.fov != FOV

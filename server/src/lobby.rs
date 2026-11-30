@@ -626,6 +626,7 @@ impl Lobby {
             trail_color: (seed / 13 % u32::from(protocol::CAR_TRAIL_COLORS)) as u8,
             horn: (seed / 17 % u32::from(rewards::FREE)) as u8,
             turbo: (seed / 19 % u32::from(rewards::FREE)) as u8,
+            mark_color: (seed / 23 % u32::from(rewards::FREE_MARK_COLORS)) as u8,
         };
         // A name nobody in the lobby has (since v1.0.0-rc4: a full grid showed two of each in the
         // standings), from the pool in turn after the seed's, then numbered past its end.

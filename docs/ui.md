@@ -44,6 +44,19 @@ ranked match. Each screen's entities despawn when it is left.
   shortcut, Escape and B being "back" on every other screen, where pressing them once too often
   must not close the game; and the web has no such button, since a page cannot close the tab it is
   in.
+- **The garage laid out anew in v1.0.0-rc.24** (the user's word on 2026-11-30: "repense
+  complètement le garage stp", and their choice of a showroom with tabs): the car stands large in
+  the middle on a podium of road lined with neon, turning, with its trail and its drift marks swept
+  out behind it, seen from above by a camera of the garage's own (`backdrop.rs`, `GARAGE_EYE`);
+  the title and the level at the top left, DONE and the key hints at the top right; along the
+  bottom a panel of tabs, **CAR**, **PAINT** (body and neon), **TRAIL** (style and color),
+  **MARKS** (the drift marks' color), **TURBO** and **HORN**, each a grid of named tiles or color
+  swatches, the chosen one lit, what is not won yet dimmed with the level that unlocks it (LEVEL n
+  on a tile, the number on a swatch), and over them the name of what is chosen with a line about it,
+  or REACH LEVEL n while a locked one is looked at. A pick shows on the car at once, sounds its horn
+  or fires its turbo; Q and E, or the shoulders, change tab. The beta panel is no longer drawn in
+  the garage. `--garage-tab <name>` opens a tab, for captures. Captured at 1366 by 768 and at a
+  phone's 844 by 390; not driven by hand.
 - **Since v1.0.0-rc1 the garage reads in three groups** (the user's word on 2026-11-24: "Améliore le
   garage, ca manque un peu de clarté"): THE CAR (MODEL, PAINT, NEON), ITS TRAIL (STYLE, COLOR) and
   ITS EFFECTS (HORN, TURBO), titled in neon on a desk (not on a phone, which has no height to

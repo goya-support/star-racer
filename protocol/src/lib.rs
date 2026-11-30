@@ -20,7 +20,7 @@ pub mod ranked;
 pub mod rewards;
 
 /// Bump on every incompatible protocol change.
-pub const PROTOCOL_VERSION: u32 = 48;
+pub const PROTOCOL_VERSION: u32 = 49;
 
 /// Local server port. In production, the reverse proxy terminates TLS and forwards here.
 pub const DEFAULT_PORT: u16 = 8080;
@@ -263,6 +263,9 @@ pub const CAR_TRAIL_COLORS: u8 = 12;
 pub const CAR_HORNS: u8 = 6;
 /// Turbo skins: how a turbo charge looks as it burns (since v0.1.10).
 pub const CAR_TURBOS: u8 = 6;
+/// Drift marks' colors: black rubber and the twelve neons (since v1.0.0-rc.24, protocol 49), the
+/// first seven free and the other six won (see [`rewards`]).
+pub const CAR_MARK_COLORS: u8 = 13;
 
 /// How a player's car looks and sounds: which car, its paint and neon, the trail it leaves on the
 /// road and that trail's color, and its horn, each an index into the client's lists. Purely what is
@@ -277,13 +280,16 @@ pub struct CarLook {
     pub horn: u8,
     /// How its turbo looks as a charge burns (since v0.1.10, protocol 47).
     pub turbo: u8,
+    /// The color of the marks its rear wheels leave on the road while it drifts, which stay all
+    /// race (since v1.0.0-rc.24, protocol 49).
+    pub mark_color: u8,
 }
 
 impl CarLook {
     /// A look picked at random, for a player who has never been to the garage: a grid of players
     /// who never chose is not a grid of the same car. Only what is free.
     pub fn random() -> Self {
-        let mut bytes = [0; 7];
+        let mut bytes = [0; 8];
         getrandom::fill(&mut bytes).expect("OS random generator unavailable");
         let mut look = Self {
             model: bytes[0],
@@ -293,12 +299,14 @@ impl CarLook {
             trail_color: bytes[4],
             horn: bytes[5],
             turbo: bytes[6],
+            mark_color: bytes[7],
         }
         .checked();
         look.model %= rewards::FREE;
         look.trail %= rewards::FREE;
         look.horn %= rewards::FREE;
         look.turbo %= rewards::FREE;
+        look.mark_color %= rewards::FREE_MARK_COLORS;
         look
     }
 
@@ -313,6 +321,7 @@ impl CarLook {
             trail_color: self.trail_color % CAR_TRAIL_COLORS,
             horn: self.horn % CAR_HORNS,
             turbo: self.turbo % CAR_TURBOS,
+            mark_color: self.mark_color % CAR_MARK_COLORS,
         }
     }
 }
@@ -633,9 +642,11 @@ mod tests {
             trail_color: 2,
             horn: 1,
             turbo: CAR_TURBOS + 2,
+            mark_color: CAR_MARK_COLORS + 1,
         }
         .checked();
         assert_eq!(look.turbo, 2);
+        assert_eq!(look.mark_color, 1);
         assert!(look.model < CAR_MODELS && look.paint < CAR_PAINTS && look.neon < CAR_NEONS);
         assert_eq!(look.model, 1);
         assert_eq!(look.neon, 0);
@@ -666,6 +677,7 @@ mod tests {
                     trail_color: 2,
                     horn: 1,
                     turbo: 2,
+                    mark_color: 3,
                 },
             };
             assert_eq!(decode::<ClientMessage>(&encode(&hello)).unwrap(), hello);
@@ -789,6 +801,7 @@ mod tests {
                     trail_color: 2,
                     horn: 1,
                     turbo: 2,
+                    mark_color: 3,
                 },
                 status: PlayerStatus::Finished { time_ms: 61_250 },
                 start: Some(StartGrade::A),
@@ -817,6 +830,7 @@ mod tests {
                     drift_button: true,
                     boost: 0.5,
                     drift_press: 0.1,
+                    drift_against: 0.05,
                     turbo: 1.75,
                     turbo_boost: 1.2,
                     turbo_button: true,

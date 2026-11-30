@@ -783,6 +783,7 @@ async fn a_chosen_look_is_seen_in_the_lobby() {
         trail: 1,
         trail_color: 2,
         turbo: 2,
+        mark_color: 3,
     };
     send(&mut socket, &ClientMessage::SetLook(look)).await;
     enter(&mut socket, ClientMessage::QuickPlay)
@@ -800,6 +801,7 @@ async fn a_chosen_look_is_seen_in_the_lobby() {
         trail: 1,
         trail_color: 2,
         turbo: 2,
+        mark_color: 3,
     };
     send(&mut other, &ClientMessage::SetLook(wild)).await;
     enter(&mut other, ClientMessage::QuickPlay)

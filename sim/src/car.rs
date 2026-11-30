@@ -76,6 +76,11 @@ pub struct Car {
     /// Seconds a press of the drift button is still remembered for: a press made a moment before
     /// the stick is turned, or before the car is fast enough, still starts its drift.
     pub drift_press: f32,
+    /// Seconds since the drift button was pressed in a drift with the stick against it, while that
+    /// press is not yet told apart (since v1.0.0-rc.24): let go of within [`DRIFT_TAP`] it was a tap,
+    /// which straightens the car; held past it, the player means to stay in the drift. 0 when no
+    /// such press is waiting.
+    pub drift_against: f32,
     /// The turbo meter, in charges, from 0 to [`TURBO_CHARGES`]. Drifting fills it.
     pub turbo: f32,
     /// Seconds left of the turbo being fired.
@@ -192,6 +197,12 @@ const DRIFT_SWITCH_STICK: f32 = 0.5;
 
 /// The share of its rotation a car keeps when a press against the turn straightens it.
 const STRAIGHTEN_YAW_KEPT: f32 = 0.3;
+
+/// A press of the drift button against the drift let go of within this many seconds is a tap,
+/// which straightens the car (since v1.0.0-rc6); held longer, it keeps the drift (since
+/// v1.0.0-rc.24, the user's word: "quand je braque pour revenir dans l'axe en maintenant tout de
+/// suite après le drift, ça me sort du drift alors que ça devrait pas").
+pub const DRIFT_TAP: f32 = 0.2;
 
 /// Slowest speed a drift starts at or keeps going at, in m/s.
 const DRIFT_MIN_SPEED: f32 = 12.0;
@@ -1238,9 +1249,20 @@ impl Car {
                 let stick = input.steer() * f32::from(self.drift);
                 let side = f32::from(self.drift);
                 if stick <= -DRIFT_SWITCH_STICK {
-                    // Pressed against the turn: the drift ends, paying what it built, and the
-                    // car comes straight at once, its rotation dropped and its body thrown back
-                    // into line. Held through, the button still carries a drift over (below).
+                    // Pressed against the turn: a tap or a hold, told apart on letting go.
+                    self.drift_against = f32::EPSILON;
+                } else if stick >= DRIFT_PRESS_STICK {
+                    // Pressed again into the turn: a jolt, the rotation and the body thrown
+                    // further in, which the car's weight then takes back.
+                    self.yaw_rate -= side * tuning.drift_tap_yaw.to_radians();
+                    self.body_rate -= side * tuning.drift_tap_swing.to_radians();
+                }
+            }
+            if self.drift_against > 0.0 {
+                if !input.drift {
+                    // A tap against the turn: the drift ends, paying what it built, and the car
+                    // comes straight at once, its rotation dropped and its body thrown back into
+                    // line.
                     let back = self.body;
                     self.end_drift(tuning);
                     self.drift_press = 0.0;
@@ -1248,16 +1270,16 @@ impl Car {
                     self.body_rate = -back.signum() * tuning.drift_kick_swing.to_radians();
                     return;
                 }
-                if stick >= DRIFT_PRESS_STICK {
-                    // Pressed again into the turn: a jolt, the rotation and the body thrown
-                    // further in, which the car's weight then takes back.
-                    self.yaw_rate -= side * tuning.drift_tap_yaw.to_radians();
-                    self.body_rate -= side * tuning.drift_tap_swing.to_radians();
+                self.drift_against += dt;
+                if self.drift_against >= DRIFT_TAP {
+                    // Held: the player stays in the drift, carried over below if the stick is
+                    // still against it.
+                    self.drift_against = 0.0;
                 }
             }
             // Decided on the stick itself, which says what the player means before the steering
             // has followed it.
-            if input.drift && input.steer() * f32::from(self.drift) < -DRIFT_SWITCH_STICK {
+            if input.drift && self.drift_against == 0.0 && input.steer() * f32::from(self.drift) < -DRIFT_SWITCH_STICK {
                 self.drift = -self.drift;
             }
             let exit = DRIFT_EXIT_ANGLE.to_radians();
@@ -1331,6 +1353,7 @@ impl Car {
     /// whatever slide the car had, so nothing on screen jumps.
     fn start_drift(&mut self, side: i8) {
         self.drift = side;
+        self.drift_against = 0.0;
         self.drift_charge = 0.0;
         self.drift_held = 0.0;
         self.drift_press = 0.0;
@@ -1353,6 +1376,7 @@ impl Car {
         self.drift = 0;
         self.drift_charge = 0.0;
         self.drift_held = 0.0;
+        self.drift_against = 0.0;
     }
 
     /// How far the steering points into the drift, from -1 fully against it to 1 fully into it,
@@ -1763,9 +1787,9 @@ mod tests {
         assert!(jolt > steady + tuning().drift_tap_yaw * 0.6, "a jolt of {jolt} against {steady}");
     }
 
-    /// A press of the drift with the stick against the turn ends the drift and straightens the
-    /// car at once; held through instead, the button still carries the drift over to the other
-    /// side (since v1.0.0-rc6).
+    /// A tap of the drift with the stick against the turn ends the drift and straightens the car
+    /// as it is let go of (since v1.0.0-rc6, on letting go since v1.0.0-rc.24); held through
+    /// instead, the button still carries the drift over to the other side.
     #[test]
     fn a_press_against_the_turn_straightens_the_car() {
         let track = Track::build(&open_track()).unwrap();
@@ -1781,10 +1805,14 @@ mod tests {
         // Let go, then pressed with the stick the other way.
         let mut car = drifted(false);
         let boosted = car.pending_boost(&tuning()) > 0.0;
-        for tick in 0..ticks(0.4) {
+        // The tap is three ticks long, and straightens the car as it is let go of.
+        for tick in 0..ticks(0.45) {
             car.step(CarInput::new(true, -1.0).with_drift(tick < 3), &tuning(), &track);
-            if tick == 0 {
-                assert!(!car.is_drifting(), "the press did not end the drift");
+            if tick < 3 {
+                assert!(car.is_drifting(), "the tap ended the drift before it was let go of");
+            }
+            if tick == 3 {
+                assert!(!car.is_drifting(), "the tap did not end the drift");
                 assert_eq!(car.boost > 0.0, boosted, "the drift's boost was not paid");
             }
         }
@@ -1798,6 +1826,30 @@ mod tests {
             car.step(CarInput::new(true, -1.0).with_drift(true), &tuning(), &track);
         }
         assert_eq!(car.drift, -side, "held, the drift was not carried over");
+    }
+
+    /// The user's case (v1.0.0-rc.24): a drift tapped into, the stick brought back against it to
+    /// come back in line, and the button pressed again and held at once. Held, the press keeps the
+    /// drift, as the car comes back in line and after, instead of straightening the car.
+    #[test]
+    fn a_press_held_against_the_drift_stays_in_it() {
+        let track = Track::build(&open_track()).unwrap();
+        for stick in [-0.6, -1.0] {
+            let mut car = at_top_speed(&track);
+            for tick in 0..ticks(1.0) {
+                car.step(CarInput::new(true, 1.0).with_drift(tick < 3), &tuning(), &track);
+            }
+            assert!(car.is_drifting());
+            for _ in 0..ticks(0.3) {
+                car.step(CarInput::new(true, stick).with_drift(true), &tuning(), &track);
+                assert!(car.is_drifting(), "the held press against ({stick}) ended the drift");
+            }
+            // And straightened, held still: it stays in the drift.
+            for _ in 0..ticks(1.0) {
+                car.step(CarInput::new(true, 0.0).with_drift(true), &tuning(), &track);
+                assert!(car.is_drifting(), "held in line ({stick}), the drift ended");
+            }
+        }
     }
 
     /// A drift carried into the air is held there: it does not end, its charge neither grows nor
@@ -3421,7 +3473,7 @@ mod tests {
         let ((held_lost, held_charge), (_, tapped_charge)) = (held_for(usize::MAX), held_for(3));
         assert!(held_lost > -0.5, "held, the drift lost {held_lost} m/s in a second");
         near("held, charge against a tap's", held_charge / tapped_charge, 1.67, 0.1);
-        for (seconds, body, path) in [(0.5, 22.4, 35.1), (0.75, 45.4, 53.2)] {
+        for (seconds, body, path) in [(0.5, 22.4, 31.2), (0.75, 45.4, 49.5)] {
             let (b, p) = drift(0, seconds);
             near(&format!("broken into, body at {seconds} s"), b, body, 2.0);
             near(&format!("broken into, path at {seconds} s"), p, path, 2.0);
@@ -3443,7 +3495,7 @@ mod tests {
         }
         near("let go of, seconds", ticks_out as f32 * TICK_SECONDS, 0.58, 0.04);
         let turned = wrap_angle(car.velocity.to_angle() - travel).to_degrees().abs();
-        near("let go of, path", turned, 15.4, 2.0);
+        near("let go of, path", turned, 17.5, 2.0);
 
         // Carried over through an S, the button held: the body 30 degrees past the line (45 until
         // v0.1.77, when a held drift swung out to 55 degrees; it stops at 36 now).

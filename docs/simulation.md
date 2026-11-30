@@ -760,6 +760,38 @@ it is) now does something, decided by the stick on the tick of the press:
 The autopilot holds the button with some hysteresis (it lets go only once the stick falls under
 0.7 into the drift), so it does not press again by accident.
 
+### Heavier, turned about its front
+
+v1.0.0-rc.24, the user's words on 2026-11-30, after rc.23: "il y a un effet bizarre, comme si l'axe
+de rotation de la voiture n'était pas au bon endroit", then "les trajectoires doivent faire plus
+naturelles et plus lourdes". Two things, one drawn and one simulated.
+
+- **The body turns about its front** (`race::swing_offset`, `SWING_PIVOT` 1.6 m): the body angle
+  across the travel (`Car::body`, a drift's and the gripping car's unscrewing) was drawn turned
+  about the car's middle, so the nose dived into the turn as far as the tail swung out and the car
+  spun on a pin under the chase camera. Now the point 1.6 m ahead of the middle stays on the line
+  the car follows and the tail steps out, as a car whose rear lets go; the trail and the drift
+  marks are laid from the body as drawn. The simulation is unchanged: what it calls the car's place
+  is still the middle.
+- **Heavier**: `yaw_acceleration` 360 (600 since rc14, 200 before), `steering_rate` 17 (22), and
+  the chase camera back behind the car at 5 per second (7). At half lock the rotation reaches its
+  rate in a quarter of a second instead of 0.15, and let go of, the path turns 3.4 degrees on (2.4
+  at rc14, 6 at rc13, which the user found soapy); the slide is unchanged (`grip` 45). Measured with
+  `how_the_shipped_car_turns`; `the_shipped_drift_keeps_its_measured_feel` holds the new figures
+  (a drift broken into at full lock 31 and 50 degrees round at 0.5 and 0.75 s, 35 and 53 before; let
+  go of, 17.5 degrees on).
+
+### A press held against the drift keeps it
+
+v1.0.0-rc.24 (protocol 49), the user's word: "quand je braque pour revenir dans l'axe en maintenant
+tout de suite après le drift, ça me sort du drift alors que ça devrait pas". Since rc6 a fresh press
+of the drift with the stick against the turn ended the drift and straightened the car on the very
+tick, which is also the press of a player steering back toward the line and holding the button to
+stay in the drift. Now the press is told apart on letting go (`Car::drift_against`, `DRIFT_TAP` 0.2
+s): let go of within it, it was a tap and straightens the car as before, on the release; held past
+it, the drift goes on, carried over to the other side if the stick is still well against it, held
+in line otherwise. `a_press_held_against_the_drift_stays_in_it` drives the user's case.
+
 ### Crisp, not soapy
 
 v1.0.0-rc14, the user's word on 2026-11-25, having driven rc13: "la voiture est savonneuse dans

@@ -5,7 +5,7 @@ the current status; these pages explain *why* the code looks the way it does.
 
 - [To do](todo.md) — what has been asked for and is not done yet, in order.
 
-- [Architecture](architecture.md) — workspace layout, transport choice, deployment constraints, how the race is drawn, the trail behind every car.
+- [Architecture](architecture.md) — workspace layout, transport choice, deployment constraints, how the race is drawn, the trail behind every car, the drift marks.
 - [Protocol](protocol.md) — wire format, versioning, handshake, authentication.
 - [Simulation](simulation.md) — conventions, the car model and its tuning, drift, walls, autopilot.
 - [Tracks](tracks.md) — the track file format, transitions, scenery, validation, built geometry.

@@ -189,12 +189,10 @@ fn menu_panel_place(screen: Screen, touchscreen: bool) -> Option<JustifyContent>
         Screen::Lobby => None,
         // The editor's panel fills the left side to the bottom; FEEDBACK is on the first screen.
         Screen::Editor => None,
-        // A phone's garage and list fill the screen to its bottom edge; FEEDBACK is on the first
-        // screen.
-        Screen::Garage | Screen::Lobbies if touchscreen => None,
-        // Its settings fill the left column down to DONE; the middle is the car, and the bottom
-        // right the key hints.
-        Screen::Garage => Some(JustifyContent::Center),
+        // The garage's panel of tabs runs along the bottom (since v1.0.0-rc.24), and a phone's
+        // list fills the screen to its bottom edge; FEEDBACK is on the first screen.
+        Screen::Garage => None,
+        Screen::Lobbies if touchscreen => None,
         _ => Some(JustifyContent::FlexStart),
     }
 }
@@ -560,7 +558,7 @@ mod tests {
     #[test]
     fn the_panel_keeps_out_of_what_a_screen_holds() {
         assert_eq!(menu_panel_place(Screen::Login, false), Some(JustifyContent::FlexStart));
-        assert_eq!(menu_panel_place(Screen::Garage, false), Some(JustifyContent::Center));
+        assert_eq!(menu_panel_place(Screen::Garage, false), None);
         assert_eq!(menu_panel_place(Screen::Garage, true), None);
         assert_eq!(menu_panel_place(Screen::Lobbies, false), Some(JustifyContent::FlexStart));
         assert_eq!(menu_panel_place(Screen::Lobbies, true), None);

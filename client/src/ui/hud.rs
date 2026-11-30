@@ -1438,6 +1438,7 @@ fn reward_line(model: &mut HudModel, membership: &Membership, progress: &PlayerP
             Reward::Trail(index) => ("TRAIL", TRAILS[usize::from(index)].0),
             Reward::Horn(index) => ("HORN", HORNS[usize::from(index)]),
             Reward::Turbo(index) => ("TURBO", crate::turbo_fx::TURBOS[usize::from(index)].name),
+            Reward::MarkColor(index) => ("MARKS", crate::skid_marks::mark_color(index).0),
         };
         line.push_str(&format!("  ·  NEW {kind}: {name}"));
     }

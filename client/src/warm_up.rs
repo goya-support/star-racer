@@ -399,6 +399,24 @@ fn advance(
                     ));
                 }
             }
+            // A drift mark.
+            let mark = crate::skid_marks::geometry(
+                &[[
+                    Vec3::new(-1.0, 0.04, -0.2),
+                    Vec3::new(-1.0, 0.04, 0.2),
+                    Vec3::new(-3.0, 0.04, 0.2),
+                    Vec3::new(-3.0, 0.04, -0.2),
+                ]],
+                bevy::color::LinearRgba::BLACK,
+            );
+            commands.spawn((
+                WarmUpScene,
+                ChildOf(root),
+                Mesh3d(meshes.add(mark.into_mesh())),
+                MeshMaterial3d(materials.add(crate::skid_marks::material())),
+                place,
+                NotShadowCaster,
+            ));
             // A jump's ring.
             commands.spawn((
                 WarmUpScene,

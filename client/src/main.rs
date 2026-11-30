@@ -30,6 +30,7 @@ mod scenery;
 mod screen;
 mod settings;
 mod sky;
+mod skid_marks;
 mod sound;
 mod spectator;
 mod track;
@@ -162,6 +163,7 @@ fn main() {
     ));
     app.add_plugins(turbo_fx::TurboFxPlugin);
     app.add_plugins(warm_up::WarmUpPlugin);
+    app.add_plugins(skid_marks::SkidMarksPlugin);
     app.add_plugins(editor::EditorPlugin);
     #[cfg(not(target_arch = "wasm32"))]
     app.add_plugins(window_icon::WindowIconPlugin);

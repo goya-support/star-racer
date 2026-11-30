@@ -177,7 +177,8 @@ fn lay_trails(
     // Each car's tail, on the road under it if there is road there.
     let tail = |car: &Car| {
         let heading = car.body_heading();
-        let position = car.position - Vec2::new(heading.cos(), heading.sin()) * TAIL;
+        let position = car.position + crate::race::swing_offset(car)
+            - Vec2::new(heading.cos(), heading.sin()) * TAIL;
         let projection = track.0.project_near(position, car.road);
         let on_road = car.altitude <= 0.05 && track.0.over_road(&projection);
         let height = track.0.surface_at(&projection).height + LIFT;

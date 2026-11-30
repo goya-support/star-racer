@@ -7,10 +7,12 @@
 //! past the last reward. The rules live here so the server, which keeps every player's XP and
 //! refuses a locked look, and the client, which shows what is locked and what was just won, agree.
 
-use crate::{CAR_HORNS, CAR_MODELS, CAR_TRAILS, CAR_TURBOS, CarLook};
+use crate::{CAR_HORNS, CAR_MARK_COLORS, CAR_MODELS, CAR_TRAILS, CAR_TURBOS, CarLook};
 
 /// How many of each kind are free from the start.
 pub const FREE: u8 = 3;
+/// Drift marks' colors free from the start: black rubber and six neons; the other six are won.
+pub const FREE_MARK_COLORS: u8 = 7;
 
 /// Something to win.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -19,22 +21,30 @@ pub enum Reward {
     Trail(u8),
     Horn(u8),
     Turbo(u8),
+    MarkColor(u8),
 }
 
-/// What each level unlocks, in order.
-pub const REWARDS: [(u32, Reward); 12] = [
+/// What each level unlocks, in order. A level may unlock two things: since v1.0.0-rc.24 the six
+/// drift marks' colors to win come with the levels that already had something.
+pub const REWARDS: [(u32, Reward); 18] = [
     (2, Reward::Horn(3)),
+    (2, Reward::MarkColor(7)),
     (3, Reward::Trail(3)),
     (4, Reward::Car(3)),
     (5, Reward::Horn(4)),
+    (5, Reward::MarkColor(8)),
     (6, Reward::Trail(4)),
     (7, Reward::Turbo(3)),
+    (7, Reward::MarkColor(9)),
     (8, Reward::Car(4)),
     (9, Reward::Horn(5)),
+    (9, Reward::MarkColor(10)),
     (10, Reward::Trail(5)),
     (11, Reward::Turbo(4)),
+    (11, Reward::MarkColor(11)),
     (12, Reward::Car(5)),
     (13, Reward::Turbo(5)),
+    (13, Reward::MarkColor(12)),
 ];
 
 /// XP from one level to the next: the first level costs [`LEVEL_BASE`], each one after it
@@ -110,6 +120,9 @@ pub fn allowed(look: CarLook, xp: u32) -> CarLook {
     if !is_unlocked(Reward::Turbo(look.turbo), xp) {
         look.turbo = 0;
     }
+    if !is_unlocked(Reward::MarkColor(look.mark_color), xp) {
+        look.mark_color = 0;
+    }
     look
 }
 
@@ -127,6 +140,7 @@ pub fn race_xp(place: Option<usize>, racers: usize) -> u32 {
 const _: () = assert!(
     CAR_MODELS == 2 * FREE && CAR_TRAILS == 2 * FREE && CAR_HORNS == 2 * FREE && CAR_TURBOS == 2 * FREE
 );
+const _: () = assert!(FREE_MARK_COLORS < CAR_MARK_COLORS);
 
 #[cfg(test)]
 mod tests {
@@ -160,7 +174,15 @@ mod tests {
                 assert_eq!(REWARDS.iter().filter(|(_, r)| *r == kind(index)).count(), 1);
             }
         }
-        assert!(REWARDS.windows(2).all(|pair| pair[0].0 < pair[1].0));
+        for index in 0..FREE_MARK_COLORS {
+            assert_eq!(unlock_level(Reward::MarkColor(index)), 1);
+        }
+        for index in FREE_MARK_COLORS..CAR_MARK_COLORS {
+            let color = Reward::MarkColor(index);
+            assert!(unlock_level(color) > 1);
+            assert_eq!(REWARDS.iter().filter(|(_, r)| *r == color).count(), 1);
+        }
+        assert!(REWARDS.windows(2).all(|pair| pair[0].0 <= pair[1].0));
         let solo = race_xp(Some(0), 1);
         let last = xp_for_level(REWARDS[REWARDS.len() - 1].0);
         let races = last.div_ceil(solo);
@@ -177,14 +199,23 @@ mod tests {
             trail_color: 1,
             horn: 3,
             turbo: 4,
+            mark_color: 9,
         };
         let new = allowed(look, 0);
-        assert_eq!((new.model, new.trail, new.horn, new.turbo), (0, 0, 0, 0));
+        assert_eq!(
+            (new.model, new.trail, new.horn, new.turbo, new.mark_color),
+            (0, 0, 0, 0, 0)
+        );
         assert_eq!((new.paint, new.neon, new.trail_color), (3, 2, 1));
         assert_eq!(allowed(look, 1_000_000), look);
         assert_eq!(
             unlocked_between(0, xp_for_level(4)),
-            vec![Reward::Horn(3), Reward::Trail(3), Reward::Car(3)]
+            vec![
+                Reward::Horn(3),
+                Reward::MarkColor(7),
+                Reward::Trail(3),
+                Reward::Car(3)
+            ]
         );
         assert!(unlocked_between(xp_for_level(4), xp_for_level(4) + 1).is_empty());
     }

@@ -1077,6 +1077,7 @@ mod tests {
                     trail_color: 2,
                     horn: 0,
                     turbo: 0,
+                    mark_color: 3,
                 });
                 assert!(brightest(hull_geometry(&livery, Detail::STANDARD)) <= 1.0);
             }
@@ -1089,6 +1090,7 @@ mod tests {
                     trail_color: 2,
                     horn: 0,
                     turbo: 0,
+                    mark_color: 3,
                 });
                 assert!(
                     brightest(lights_geometry(&livery, Detail::STANDARD)) > 2.0,
@@ -1116,6 +1118,7 @@ mod tests {
             trail_color: 2,
             horn: 0,
             turbo: 0,
+            mark_color: 3,
         });
         assert!(CarModel::ALL.contains(&wild.model));
     }

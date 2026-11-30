@@ -37,8 +37,9 @@ const LOOK_AHEAD: f32 = 6.0;
 const LOOK_HEIGHT: f32 = 1.0;
 /// How quickly the camera swings back behind the car when it turns, per second. The slight lag
 /// shows the car turning, instead of the whole world rotating around a fixed car. 7 since
-/// v1.0.0-rc14 (5 before), the camera staying closer behind a car that now turns crisply.
-const HEADING_FOLLOW: f32 = 7.0;
+/// v1.0.0-rc14, back to 5 since v1.0.0-rc.24 with a heavier car: the camera swinging round more
+/// slowly makes the car's turn felt rather than the world's.
+const HEADING_FOLLOW: f32 = 5.0;
 /// The field of view widens with speed, up to `FOV_FAST` at `FOV_FULL_SPEED` m/s.
 const FOV_SLOW: f32 = 65.0 * PI / 180.0;
 const FOV_FAST: f32 = 78.0 * PI / 180.0;

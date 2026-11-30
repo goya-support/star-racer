@@ -65,6 +65,8 @@ pub struct Script {
     pub sound_graphics: bool,
     /// Open the garage, to look at it.
     pub garage: bool,
+    /// With the garage, the tab to open it on, by its name (CAR, PAINT, TRAIL, MARKS, TURBO, HORN).
+    pub garage_tab: Option<String>,
     /// Once connected, open the level editor (since v1.0.0-rc11).
     pub editor: bool,
     /// In the editor, press TRY once the draft builds.
@@ -390,6 +392,10 @@ pub fn read() -> Settings {
         #[arg(long, conflicts_with_all = ["who", "settings"])]
         garage: bool,
 
+        /// With --garage, the tab to open: car, paint, trail, marks, turbo or horn.
+        #[arg(long, requires = "garage")]
+        garage_tab: Option<String>,
+
         /// Once connected (with --guest or --account), open the level editor.
         #[arg(long)]
         editor: bool,
@@ -502,6 +508,7 @@ pub fn read() -> Settings {
             settings: args.settings || args.sound_graphics,
             sound_graphics: args.sound_graphics,
             garage: args.garage,
+            garage_tab: args.garage_tab,
             editor: args.editor,
             editor_try: args.editor_try,
             autopilot: autopilot_style(args.autopilot, args.autopilot_drift),
@@ -584,6 +591,7 @@ pub fn read() -> Settings {
             settings: has("settings") || has("sound_graphics"),
             sound_graphics: has("sound_graphics"),
             garage: has("garage"),
+            garage_tab: get("garage_tab"),
             editor: has("editor"),
             editor_try: has("editor_try"),
             autopilot: autopilot_style(has("autopilot"), has("autopilot_drift")),

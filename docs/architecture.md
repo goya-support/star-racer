@@ -330,6 +330,21 @@ unlit and added to what is behind it, so a fading color fades to nothing; the si
 sees it. The garage draws the same geometry from a fixed bend (`trail::preview_points`) under its
 turning car.
 
+## Drift marks
+
+Since v1.0.0-rc.24 (the user's word: "les voitures laissent maintenant des traces de drift sur la
+route, visibles des autres joueurs et restant toute la race"), every car leaves the marks of its
+rear wheels on the road while it drifts (`client/src/skid_marks.rs`), until the next race starts.
+Every client lays them for every car it draws, from what the snapshots already carry -- the car's
+place, its body's heading, whether it drifts -- so everyone sees everyone's marks with nothing new
+on the wire but their color (`CarLook::mark_color`, chosen in the garage's MARKS tab: black rubber,
+or a neon dimmed to a third so it reads as a mark, not a line of light). Two marks 0.34 m wide, 1.4 m
+behind the drawn body's middle and 1.15 m out to each side, a point every 1.2 m, 3.5 cm over the
+road, blended at 0.6; nothing in the air, over a gap or off the road, and no line across the
+circuit when a car is brought back. A car's marks are chunks of at most 256 quads, only the newest
+built again as it grows, so a race of sixteen cars drifting costs one small mesh rebuild a car and a
+frame. Their pipeline is made on the loading screen with the rest.
+
 ## Build profiles
 
 `[profile.dev]` builds our own code at `opt-level = 1` and every dependency at `opt-level = 3`,

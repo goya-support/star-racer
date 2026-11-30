@@ -24,18 +24,23 @@ unlocked by level, a horn, then a trail, then a car, three times over (`REWARDS`
 
 | Level | Unlocks |
 |---|---|
-| 2 | horn LASER |
+| 2 | horn LASER, marks PURPLE |
 | 3 | trail ZIGZAG |
 | 4 | car PHANTOM |
-| 5 | horn FANFARE |
+| 5 | horn FANFARE, marks WHITE |
 | 6 | trail HELIX |
+| 7 | turbo, marks ICE |
 | 8 | car TITAN |
-| 9 | horn SAUCER |
+| 9 | horn SAUCER, marks LIME |
 | 10 | trail ARROWS |
+| 11 | turbo, marks PINK |
 | 12 | car NOVA |
+| 13 | turbo, marks AMBER |
 
 The last car is level 12, 6,600 XP: about 37 solo races finished, fewer racing others. Paints,
-neons and trail colors are all free.
+neons and trail colors are all free. The drift marks' colors (since v1.0.0-rc.24, protocol 49, the user's
+choice "Néons, certains à gagner"): black rubber and the first six neons are free, the last six are
+won one by one with levels that already unlocked something, a level now able to unlock two things.
 
 ## Shown little
 

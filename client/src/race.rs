@@ -520,11 +520,23 @@ pub(crate) fn seconds_since_startup(time: &Time<Real>, instant: Instant) -> f64 
 /// A car resting on the road: at its height, leaning with its slope, its body turned into a drift.
 /// The car is drawn `altitude` over the road, along the road's own up, in a jump; its shadow and
 /// the light under it stay on the road (see `stay_on_the_road`).
+/// The body swung across its travel turns about its front (since v1.0.0-rc.24, the user's word on
+/// 2026-11-30: "comme si l'axe de rotation de la voiture n'était pas au bon endroit"): the nose stays
+/// on the line the car follows and the tail steps out, as a car whose rear lets go. Turned about its
+/// middle, as before, the nose dived into the turn as much as the tail swung out, and the car
+/// spun on a pin under the chase camera. Meters ahead of the car's place along its travel.
+pub const SWING_PIVOT: f32 = 1.6;
+
+/// Where the body's middle is drawn, from the car's place: back and out from it by as much as the
+/// body is swung across its travel, so [`SWING_PIVOT`] stays where it would be unswung.
+pub fn swing_offset(car: &Car) -> Vec2 {
+    (Vec2::from_angle(car.heading) - Vec2::from_angle(car.body_heading())) * SWING_PIVOT
+}
+
 fn car_transform(car: &Car, surface: Surface) -> Transform {
     let rotation = world::rotation_on_surface(car.body_heading(), surface.gradient);
-    Transform::from_translation(
-        world::position(car.position, surface.height) + rotation * Vec3::Y * car.altitude,
-    )
+    let at = car.position + swing_offset(car);
+    Transform::from_translation(world::position(at, surface.height) + rotation * Vec3::Y * car.altitude)
     .with_rotation(rotation)
 }
 
