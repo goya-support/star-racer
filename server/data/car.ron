@@ -57,6 +57,15 @@
     // and draws the car to the inside of a banked turn. 0 makes the relief and the banking purely
     // visual.
     gravity: 9.81,
+    // The road's hold on the car, as an aerodynamic downforce growing with the square of the speed
+    // (since v1.0.0-rc.26, the user's word "Il faut qu'il y ait une force d'adhérence avec la
+    // route"): at top speed the car is pressed into the road 1 + downforce times as hard as at rest.
+    // That much more grip, the nose unscrewing that much less into a gripping turn (10 degrees at
+    // full lock becomes 7.4), the body swinging that much less across a drift (55 degrees becomes
+    // 41, a held drift's 36 becomes 26.5), the path of the drift unchanged, and a hop over the road
+    // pulled back down that much harder (70 m/s² becomes 94.5 on the way down). On the client the
+    // body sinks on its springs and leans less. 0 is no hold; 0.2 to 0.6 to try.
+    downforce: 0.35,
 
     // Drift, as in Rocket Racing: a tap of the drift button with the stick turned throws the car
     // into a drift, and so does turning hard enough to break away. The stick then sets the curve

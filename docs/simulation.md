@@ -810,6 +810,38 @@ on the drift's curve, 0 degrees off), so what moved was the body, in four ways.
 Left as it is: easing the stick from full to half lock in a drift still carries the body 4 degrees
 past its new angle and back, its swing already under way, as a heavy body would.
 
+### Held by the road
+
+v1.0.0-rc.26 (protocol 50), the user's word on 2026-12-01, after rc.25: "Améliore la mania. Il faut
+qu'il y ait une force d'adhérence avec la route". Asked where the car did not hold, they named all
+four places offered: in a drift, in a gripping turn, by speed, and vertically. The path itself
+hardly slid (`grip` 45; a drift follows its curve exactly), so what read as a car not held was
+mostly its body swung off its travel. One number, `downforce` (0.35), an aerodynamic hold growing
+with the square of the speed up to top speed: `Car::load` is 1 at rest and `1 + downforce` at top
+speed and beyond. Everything it does is divided or multiplied by that load:
+
+- **Gripping**: `grip` times the load, and the nose unscrewing into a turn (`grip_swing_angle`)
+  divided by it, the breakaway angle (`drift_entry_angle`) too, so full lock still breaks into a
+  drift at 0.3 s and three quarters lock still does not. Measured at top speed
+  (`how_the_shipped_car_turns`): at half lock the body 3.7 degrees off the travel (5.0 before) and
+  the slide 0.4 (0.7); at three quarters 5.5 and 0.6 (7.3 and 1.0).
+- **Drifting**: the body's angle across the travel divided by the load, the tyres biting: at top
+  speed 41 degrees (55), a held drift's 26.5 (36). The drift's curve is untouched, read as the share
+  of that angle the body has swung. A tapped drift is 40 degrees round at 0.5 s (48), let go of it
+  grips again in 0.48 s (0.58), turning 14.5 degrees on (17.5), and carried over through an S its
+  body is 20 degrees past the line in 0.63 s. A drift slower than top speed swings further, the
+  hold being lighter.
+- **Vertically**: over the road and off the thruster, a car coming down from a hop is pulled down
+  harder by the same share (`air_gravity` 70 becomes 94.5 at top speed), so it rises as high and
+  lands sooner and firmly; over a gap nothing holds it, so falls and flights over the void are as
+  they were.
+- **Drawn** (`weight.rs`): the load presses the body onto its springs (`HOLD_PRESS`, 5 cm lower at
+  top speed), its roll out of a turn divided by it, the heave damped to 0.75 (0.55) so it settles
+  rather than bobbing; in the air nothing presses it.
+
+`the_road_holds_a_fast_car` checks each of them against the same car with no hold. To try in
+`car.ron` while driving: `downforce` from 0.2 to 0.6; 0 is the car of rc.25.
+
 ### A press held against the drift keeps it
 
 v1.0.0-rc.24 (protocol 49), the user's word: "quand je braque pour revenir dans l'axe en maintenant

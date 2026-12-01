@@ -391,6 +391,13 @@ pub struct CarTuning {
     /// one diving and draws one toward the inside of a banked turn; zero makes the relief and the
     /// banking purely visual.
     pub gravity: f32,
+    /// The road's hold on the car, which grows with the square of its speed up to top speed, as
+    /// an aerodynamic downforce: at top speed the car is pressed into the road `1 + downforce`
+    /// times as hard as at rest (see `Car::load`). The tighter hold makes the grip that much
+    /// stronger, the nose unscrew that much less into a gripping turn and the body swing that
+    /// much less across a drift's travel, the car going more where it points; and over the road
+    /// it pulls a car coming down from a hop that much harder. Zero is no hold beyond the grip.
+    pub downforce: f32,
 
     /// How far a gripping car's nose must unscrew into a turn, in degrees, for it to break into a
     /// drift: turning hard enough does it without the button (see `grip_swing_angle`). A tap of
@@ -589,6 +596,7 @@ impl CarTuning {
             ("min_steering_speed", self.min_steering_speed),
             ("grip", self.grip),
             ("gravity", self.gravity),
+            ("downforce", self.downforce),
             ("drift_button_drag", self.drift_button_drag),
             ("drift_button_drag_ramp", self.drift_button_drag_ramp),
             ("drift_min_charge", self.drift_min_charge),
@@ -660,11 +668,12 @@ impl CarTuning {
                 self.drift_button_tighten
             ));
         }
-        // A body that never swung past the exit angle would end every drift as it began.
-        if DRIFT_EXIT_ANGLE >= self.drift_angle {
+        // A body that never swung past the exit angle would end every drift as it began, held into
+        // the road at top speed included.
+        if DRIFT_EXIT_ANGLE >= self.drift_angle / (1.0 + self.downforce) {
             return Err(format!(
-                "drift_angle must be above {DRIFT_EXIT_ANGLE} degrees, where a drift ends, not {}",
-                self.drift_angle
+                "drift_angle / (1 + downforce) must be above {DRIFT_EXIT_ANGLE} degrees, where a drift ends, not {}",
+                self.drift_angle / (1.0 + self.downforce)
             ));
         }
         for (name, value) in [
@@ -744,6 +753,14 @@ impl Car {
     }
 
     /// Whether the car is off the road: in a jump, or falling through a gap.
+    /// How hard the road holds the car: 1 at rest, growing with the square of its speed to
+    /// `1 + downforce` at top speed, and no more beyond it (since v1.0.0-rc.26, the user's word "Il
+    /// faut qu'il y ait une force d'adhérence avec la route"; docs/simulation.md#held-by-the-road).
+    pub fn load(&self, tuning: &CarTuning) -> f32 {
+        let share = (self.velocity.length() / tuning.top_speed).min(1.0);
+        1.0 + tuning.downforce * share * share
+    }
+
     pub fn is_airborne(&self) -> bool {
         self.altitude != 0.0
     }
@@ -1021,6 +1038,11 @@ impl Car {
             lift += tuning.thrust_acceleration * room - tuning.thrust_damping * self.climb;
             self.thrust = (self.thrust - dt).max(0.0);
             self.thrusting = true;
+        }
+        if road && !self.thrusting && self.climb < 0.0 {
+            // Over the road, its hold pulls a car coming down back onto it harder the faster it
+            // goes, so a hop lands firmly instead of floating down; over a gap nothing holds it.
+            lift -= tuning.air_gravity * (self.load(tuning) - 1.0);
         }
         self.climb += lift * dt;
         // Whatever its speed down, a car that was above the road and no longer is has landed:
@@ -1311,7 +1333,7 @@ impl Car {
             let side = if kicked {
                 // Steering right is a drift to the right, side 1.
                 input.steer().signum() as i8
-            } else if self.unscrewed_past(tuning.drift_entry_angle.to_radians(), tuning) {
+            } else if self.unscrewed_past(tuning.drift_entry_angle.to_radians() / self.load(tuning), tuning) {
                 // A nose to the left of the travel is a car coming round to the left, side -1.
                 if self.body > 0.0 { -1 } else { 1 }
             } else {
@@ -1400,7 +1422,8 @@ impl Car {
             // the share its sideways acceleration is of full lock's at top speed.
             let full = tuning.top_speed * tuning.top_speed / tuning.turn_radius_fast;
             let share = (self.yaw_rate * self.velocity.length() / full).clamp(-1.5, 1.5);
-            return tuning.grip_swing_angle.to_radians() * share;
+            // Held into the road, it unscrews less the faster it goes.
+            return tuning.grip_swing_angle.to_radians() * share / self.load(tuning);
         }
         let into = self.drift_stick().clamp(0.0, 1.0);
         // Eases in from the center, where a square root would swing the body on every twitch.
@@ -1421,7 +1444,9 @@ impl Car {
         } else {
             1.0
         };
-        tuning.drift_angle.to_radians() * share
+        // Held into the road, the tyres bite: the faster the car, the nearer its body stays to
+        // where it goes.
+        tuning.drift_angle.to_radians() * share / self.load(tuning)
     }
 
     /// How far the body is swung out into the drift, from 0 in line, or on the other side, to 1 at
@@ -1498,7 +1523,7 @@ impl Car {
         let grip = if self.is_airborne() {
             self.air_grip(input, tuning)
         } else {
-            tuning.grip
+            tuning.grip * self.load(tuning)
         };
         let sideways_speed = self.velocity.dot(right) * decay(grip, dt);
         self.velocity = forward * forward_speed + right * sideways_speed;
@@ -1683,6 +1708,70 @@ mod tests {
         run(&mut car, CarInput::new(true, 1.0), 1.5, &track);
         assert!(car.is_drifting(), "full lock never broke away");
         assert_eq!(car.drift, 1);
+    }
+
+    /// The road holds a fast car (since v1.0.0-rc.26, docs/simulation.md#held-by-the-road): the
+    /// hold grows with the square of the speed, the nose unscrews less into a gripping turn and
+    /// slides less, the body swings less across a drift while its path stays the same, and a hop
+    /// rises as high but comes down sooner.
+    #[test]
+    fn the_road_holds_a_fast_car() {
+        let track = Track::build(&open_track()).unwrap();
+        let held = CarTuning {
+            downforce: 0.5,
+            ..tuning()
+        };
+        let car = Car::new(Vec2::ZERO, 0.0);
+        assert_eq!(car.load(&held), 1.0);
+        let fast = at_top_speed(&track);
+        assert!((fast.load(&held) - 1.5).abs() < 0.05, "{}", fast.load(&held));
+        assert_eq!(fast.load(&tuning()), 1.0);
+
+        // Gripping at half lock: less unscrewed, less slide.
+        let turn = |tuning: &CarTuning| {
+            let mut car = at_top_speed(&track);
+            for _ in 0..ticks(1.0) {
+                car.step(CarInput::new(true, 0.5), tuning, &track);
+            }
+            assert!(!car.is_drifting());
+            (car.body.abs(), car.slip.abs())
+        };
+        let ((free_body, free_slip), (held_body, held_slip)) = (turn(&tuning()), turn(&held));
+        assert!(held_body < free_body * 0.8, "{held_body} against {free_body}");
+        assert!(held_slip < free_slip * 0.8, "{held_slip} against {free_slip}");
+
+        // Drifting: the body nearer the travel, the path the same.
+        let drift = |tuning: &CarTuning| {
+            let mut car = at_top_speed(&track);
+            let start = car.velocity.to_angle();
+            for tick in 0..ticks(1.0) {
+                car.step(CarInput::new(true, 1.0).with_drift(tick < 3), tuning, &track);
+            }
+            assert!(car.is_drifting());
+            (car.body.abs(), wrap_angle(car.velocity.to_angle() - start).abs())
+        };
+        let ((free_body, free_path), (held_body, held_path)) = (drift(&tuning()), drift(&held));
+        assert!(held_body < free_body * 0.8, "{held_body} against {free_body}");
+        assert!(
+            (held_path - free_path).abs() < 10f32.to_radians(),
+            "{held_path} against {free_path}"
+        );
+
+        // A hop: as high, shorter.
+        let hop = |tuning: &CarTuning| {
+            let mut car = at_top_speed(&track);
+            let (mut highest, mut airborne) = (0.0f32, 0);
+            for tick in 0..ticks(2.0) {
+                car.step(ACCELERATE.with_jump(tick == 0), tuning, &track);
+                highest = highest.max(car.altitude);
+                airborne += usize::from(car.is_airborne());
+            }
+            assert!(!car.is_airborne(), "never came down");
+            (highest, airborne)
+        };
+        let ((free_high, free_air), (held_high, held_air)) = (hop(&tuning()), hop(&held));
+        assert!((held_high - free_high).abs() < 0.05, "{held_high} against {free_high}");
+        assert!(held_air < free_air, "{held_air} ticks against {free_air}");
     }
 
     /// A press hops the car a little off the road and lands it soon after; held, the thruster
@@ -3462,7 +3551,10 @@ mod tests {
             let turned = wrap_angle(car.velocity.to_angle() - start).to_degrees().abs();
             (car.body.abs().to_degrees(), turned)
         };
-        for (seconds, body, path) in [(0.1, 11.4, 4.4), (0.25, 26.4, 17.2), (0.5, 48.2, 35.0)] {
+        // Since v1.0.0-rc.26 the road holds the car (`downforce`, docs/simulation.md#held-by-the-road):
+        // at top speed the body swings out to 41 degrees rather than 55, a held drift's to 26.5
+        // rather than 36, and a drift comes out sooner.
+        for (seconds, body, path) in [(0.1, 11.4, 4.4), (0.25, 26.4, 17.2), (0.5, 39.9, 32.6)] {
             let (b, p) = drift(3, seconds);
             near(&format!("tapped, body at {seconds} s"), b, body, 2.0);
             near(&format!("tapped, path at {seconds} s"), p, path, 2.0);
@@ -3471,7 +3563,7 @@ mod tests {
         // Held, since v0.1.78: calmer than it was (94 degrees at 1 s), the body settling at 36
         // degrees instead of 55, no speed lost, and charging 1.7 times faster than a tap.
         near("held, path at 1 s", drift(usize::MAX, 1.0).1, 70.4, 3.0);
-        near("held, body at 1 s", drift(usize::MAX, 1.0).0, 35.2, 2.0);
+        near("held, body at 1 s", drift(usize::MAX, 1.0).0, 26.6, 2.0);
         let held_for = |hold: usize| {
             let mut car = fast();
             let speed = car.velocity.length();
@@ -3483,7 +3575,7 @@ mod tests {
         let ((held_lost, held_charge), (_, tapped_charge)) = (held_for(usize::MAX), held_for(3));
         assert!(held_lost > -0.5, "held, the drift lost {held_lost} m/s in a second");
         near("held, charge against a tap's", held_charge / tapped_charge, 1.67, 0.1);
-        for (seconds, body, path) in [(0.5, 22.4, 31.2), (0.75, 45.4, 49.5)] {
+        for (seconds, body, path) in [(0.5, 20.3, 31.2), (0.75, 38.0, 49.5)] {
             let (b, p) = drift(0, seconds);
             near(&format!("broken into, body at {seconds} s"), b, body, 2.0);
             near(&format!("broken into, path at {seconds} s"), p, path, 2.0);
@@ -3503,22 +3595,23 @@ mod tests {
             car.step(CarInput::new(true, 0.0), &tuning, &track);
             ticks_out += 1;
         }
-        near("let go of, seconds", ticks_out as f32 * TICK_SECONDS, 0.58, 0.04);
+        near("let go of, seconds", ticks_out as f32 * TICK_SECONDS, 0.48, 0.04);
         let turned = wrap_angle(car.velocity.to_angle() - travel).to_degrees().abs();
-        near("let go of, path", turned, 17.5, 2.0);
+        near("let go of, path", turned, 14.5, 2.0);
 
-        // Carried over through an S, the button held: the body 30 degrees past the line (45 until
-        // v0.1.77, when a held drift swung out to 55 degrees; it stops at 36 now).
+        // Carried over through an S, the button held: the body 20 degrees past the line (45 until
+        // v0.1.77, when a held drift swung out to 55 degrees; 30 until v1.0.0-rc.26, when it
+        // stopped at 36; it stops at 26.5 at top speed now, held by the road).
         let mut car = fast();
         for _ in 0..ticks(1.0) {
             car.step(drifting(1.0), &tuning, &track);
         }
         let mut ticks_over = 0;
-        while car.body.to_degrees() <= 30.0 && ticks_over < 300 {
+        while car.body.to_degrees() <= 20.0 && ticks_over < 300 {
             car.step(drifting(-1.0), &tuning, &track);
             ticks_over += 1;
         }
-        near("carried over, seconds", ticks_over as f32 * TICK_SECONDS, 0.80, 0.04);
+        near("carried over, seconds", ticks_over as f32 * TICK_SECONDS, 0.63, 0.04);
         let off = off.into_inner();
         assert!(off.is_empty(), "
 {}", off.join("

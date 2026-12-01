@@ -71,6 +71,7 @@ pub fn tuning() -> CarTuning {
         yaw_acceleration: 300.0,
         grip: 12.0,
         gravity: 9.81,
+        downforce: 0.0,
         drift_entry_angle: 9.0,
         grip_swing_angle: 14.0,
         drift_angle: 55.0,

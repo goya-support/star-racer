@@ -48,12 +48,19 @@ const ROLL: Spring = Spring {
 /// The body sinking toward the road when it is pressed into it, and rising when it is lightened,
 /// in meters. Stiffer than the rest: a banking transition taken off the centerline lifts the car
 /// at four or five times gravity, and a softer body would bob through every one of them.
+/// Damped to 0.75 since v1.0.0-rc.26 (0.55 before), and with room for the road's hold (0.08 m
+/// before), so the car settles onto the road rather than bobbing over it.
 const HEAVE: Spring = Spring {
     frequency: 2.0,
-    damping: 0.55,
+    damping: 0.75,
     gain: 0.005,
-    limit: 0.08,
+    limit: 0.11,
 };
+/// How hard the road's hold (`Car::load`) presses the body onto its springs, in m/s² per unit of
+/// hold beyond the car's weight: at top speed, the shipped hold of 0.35 sinks the body 5 cm
+/// (since v1.0.0-rc.26, the user's word "Il faut qu'il y ait une force d'adhérence avec la
+/// route"). The same hold stiffens the roll: the car leans out of a turn `load` times less.
+const HOLD_PRESS: f32 = 3.0 * GRAVITY;
 /// The body turns about this point of the car, low and in the middle, where its wheels would be.
 const PIVOT: Vec3 = Vec3::new(0.0, 0.25, 0.0);
 
@@ -124,7 +131,17 @@ impl Sway {
     /// pitched the car's nose and set it back again, rocking it (the user's word "on dirait que la
     /// voiture se balance"). Now a drifting car leans to the outside of its turn, however far its
     /// body is swung.
-    fn settle(&mut self, push: Option<Push>, travel: Quat, body: Quat, seconds: f32) -> Transform {
+    ///
+    /// `load` is how hard the road holds the car (`Car::load`, 1 with no hold): it presses the
+    /// body down onto its springs and stiffens its roll.
+    fn settle(
+        &mut self,
+        push: Option<Push>,
+        travel: Quat,
+        body: Quat,
+        load: f32,
+        seconds: f32,
+    ) -> Transform {
         let acceleration = push.map_or(Vec3::ZERO, |push| push.acceleration);
         // What the springs feel, along the path: `+x` ahead, `+y` up from the road and `+z` to the
         // right. Gravity presses the car into the road, and pulls it sideways on a bank and back
@@ -134,8 +151,9 @@ impl Sway {
         // turn, its top swings left, a negative turn about `+x`. Pressed into the road harder than
         // gravity alone, it sinks.
         self.pitch.step(&PITCH, felt.x, seconds);
-        self.roll.step(&ROLL, -felt.z, seconds);
-        self.heave.step(&HEAVE, -(felt.y - GRAVITY), seconds);
+        let load = load.max(1.0);
+        self.roll.step(&ROLL, -felt.z / load, seconds);
+        self.heave.step(&HEAVE, -(felt.y - GRAVITY) - (load - 1.0) * HOLD_PRESS, seconds);
 
         let along_path = Quat::from_rotation_z(self.pitch.shown(&PITCH))
             * Quat::from_rotation_x(self.roll.shown(&ROLL));
@@ -273,7 +291,12 @@ pub(crate) fn sway(
             sway.rest();
         }
         let travel = world::rotation_on_surface(car.heading, gradient);
-        let mut body = sway.settle(push, travel, place.rotation, seconds);
+        // In the air nothing holds it.
+        let load = match tuning {
+            Some(tuning) if !car.is_airborne() => car.load(tuning),
+            _ => 1.0,
+        };
+        let mut body = sway.settle(push, travel, place.rotation, load, seconds);
         // A barrel roll (a Star Dash with the stick at rest): once round along the car's length,
         // about its middle, easing in and out.
         if let Some(tuning) = tuning {
@@ -332,7 +355,7 @@ mod tests {
             let mut sway = Sway::default();
             let mut lean = Transform::default();
             for _ in 0..120 {
-                lean = sway.settle(push, Quat::IDENTITY, body, FRAME);
+                lean = sway.settle(push, Quat::IDENTITY, body, 1.0, FRAME);
             }
             // Where the body's top points, in the world.
             body * lean.rotation * Vec3::Y
@@ -356,7 +379,7 @@ mod tests {
         let mut body = Transform::default();
         for _ in 0..(seconds / FRAME) as usize {
             let push = sway.motion.update(position, velocity, FRAME);
-            body = sway.settle(push, Quat::IDENTITY, Quat::IDENTITY, FRAME);
+            body = sway.settle(push, Quat::IDENTITY, Quat::IDENTITY, 1.0, FRAME);
             velocity += acceleration * FRAME;
             position += velocity * FRAME;
         }
