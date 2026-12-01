@@ -5,13 +5,47 @@ turtle drawing the road. The format is defined by `TrackDescription` in
 `sim/src/track.rs`, and files are written in [RON](https://github.com/ron-rs/ron).
 
 Track files live in `server/data/tracks/`, one per track, named by its key: the server loads them
-all, and the player who creates a lobby picks one; quick play and ranked take them in turn. Since
-v1.0.0-rc13 the game ships one circuit, [the Hippodrome](#the-hippodrome), at the user's word
+all, and the player who creates a lobby picks one; quick play and ranked take them in turn. From
+v1.0.0-rc13 the game shipped one circuit, [the Hippodrome](#the-hippodrome), at the user's word
 ("Supprime tous les niveaux, ne conserve qu'un circuit hyppodrome très simple, on fera du niveau de
-qualité a la pelle plus tard"). Clients receive every track when they connect (see
+qualité a la pelle plus tard"); since v1.0.0-rc.28 [Meridian](#meridian) too, the first of those
+circuits of quality. Clients receive every track when they connect (see
 [Protocol](protocol.md#tracks)). Every shipped track is tested: it must load, and the autopilot
 must lap it drifting without touching a wall, faster than gripping (see
 [Simulation](simulation.md#autopilot)).
+
+## Meridian
+
+`meridian.ron`, v1.0.0-rc.28, at the user's word on 2026-12-01 ("Un vrai circuit"): **2.80 km a
+lap**, counterclockwise, 30 to 40 m wide, from 5 to 38 m up. It is drawn for the car of
+v1.0.0-rc.26, held by the road: fast stretches where the hold pays, and tight banked turns where
+the drift does, one after the other, so a lap is a rhythm of the two.
+
+- **The line**, 12 m up, and **the kink**, a left of 50 degrees on a radius of 140 m, flat out.
+- **The drop-in**, a right of 55 degrees, falling into **the bowl**, a left hairpin of 145 degrees,
+  radius 40, banked 22 and 40 m wide, the low point of the lap (6 m), round a tower.
+- **The climb**, a right and a left of radius 55, banked 14, the road 38 m wide, rising 24 m to
+  **the crest**: a fast left of 30 degrees onto the top, 38 m up, where the road is missing for 16
+  m, a hop, under an arch.
+- **The dive**, 420 m west, the road narrowed to 30 m, falling 24 m between two districts, through
+  a tunnel, two pads off its middle on either side.
+- **The chicane** at its foot, a right and a left of radius 65, and **the corkscrew**, a left
+  hairpin of 170 degrees, radius 40, banked 24 and 40 m wide, climbing 16 m round a spire 90 m
+  tall.
+- **The needle**, 370 m down the back over a hump, where the road pinches to 18 m under an arch,
+  and **the last turn**, a left of 80 degrees onto the line.
+
+Three checkpoints: out of the bowl, down the dive and out of the corkscrew. The trick of the crest:
+the autopilot straightens any drift from 150 m before a gap, so the gap stands on the straight after
+the crest's fast turn and not straight after the climb, where it first stood and made the drifting
+autopilot run straight into the wall of the climb's second turn.
+
+Designed with a scratch tool outside the repository, which traces the segments with the
+editor's own `editing::trace`, solves the lengths of the two long straights so the lap closes (the
+end of the lap moves linearly with them), draws the plan colored by height with its profile, and
+drives the autopilot. With the shipped car: gripping 49.0 s, drifting 44.2 s with seven drifts and
+three charges of turbo fired; six ticks late 48.3 and 44.5 s; eight personalities from 42.3 to 45.3 s
+drifting; not a wall touched nor a fall in any of them.
 
 ## The Hippodrome
 
