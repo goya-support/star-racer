@@ -34,7 +34,7 @@ A debug build is enough to play: the dev profile optimizes every dependency, Bev
 
 Building the whole workspace at once keeps a single set of dependency features: building the crates one by one recompiles part of Bevy each time.
 
-On Windows, `./run.ps1` builds everything, starts the server in the background (its log goes to `target/server.log`), runs the client, and stops the server when the client closes. Arguments go to the client. `./run-release.ps1` does the same with a release build (`target/release`, every crate fully optimized), long the first time. It points the client at that server; run on its own, the client plays on `<domain>`, the deployed server, unless told `--server 127.0.0.1` (or another host, also in SETTINGS on the first screen; see [docs/protocol.md](docs/protocol.md#the-servers-address)).
+On Windows, `./run.ps1` (on Linux and macOS, `./run.sh`) builds everything, starts the server in the background (its log goes to `target/server.log`), runs the client, and stops the server when the client closes. Arguments go to the client. `./run-release.ps1` (`./run-release.sh`) does the same with a release build (`target/release`, every crate fully optimized), long the first time. It points the client at that server; run on its own, the client plays on `<domain>`, the deployed server, unless told `--server 127.0.0.1` (or another host, also in SETTINGS on the first screen; see [docs/protocol.md](docs/protocol.md#the-servers-address)).
 
 Run both from the repository root: the server loads its tracks and car tuning from `server/data` (see [Game data](docs/architecture.md#game-data)). It listens in plain text on `127.0.0.1:8080`; in production, a reverse proxy terminates TLS and forwards WebSocket connections to it.
 
