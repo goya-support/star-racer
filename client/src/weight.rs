@@ -115,13 +115,21 @@ impl Sway {
     }
 
     /// The car's body, `seconds` after the last frame, pushed by `push`, or by nothing but gravity
-    /// when there is nothing to tell. `rotation` is how the car sits on the road.
-    fn settle(&mut self, push: Option<Push>, rotation: Quat, seconds: f32) -> Transform {
+    /// when there is nothing to tell. `travel` is how the car would sit on the road along its
+    /// path, `body` how its body is turned there, swung across that path in a drift.
+    ///
+    /// The springs feel the push along the path and lean the body about the path's own axes
+    /// (since v1.0.0-rc.25): felt in the body's frame, a drift's turn, the hardest push there is,
+    /// went from the roll into the pitch as the body swung 55 degrees across, so every drift
+    /// pitched the car's nose and set it back again, rocking it (the user's word "on dirait que la
+    /// voiture se balance"). Now a drifting car leans to the outside of its turn, however far its
+    /// body is swung.
+    fn settle(&mut self, push: Option<Push>, travel: Quat, body: Quat, seconds: f32) -> Transform {
         let acceleration = push.map_or(Vec3::ZERO, |push| push.acceleration);
-        // What the springs feel, in the car's own frame: `+x` ahead, `+y` up from the road and
-        // `+z` to the right. Gravity presses the car into the road, and pulls it sideways on a
-        // bank and back or forth on a slope.
-        let felt = rotation.inverse() * (acceleration + Vec3::Y * GRAVITY);
+        // What the springs feel, along the path: `+x` ahead, `+y` up from the road and `+z` to the
+        // right. Gravity presses the car into the road, and pulls it sideways on a bank and back
+        // or forth on a slope.
+        let felt = travel.inverse() * (acceleration + Vec3::Y * GRAVITY);
         // Pushed ahead, the body stays behind: its nose lifts. Pushed to the right, as in a right
         // turn, its top swings left, a negative turn about `+x`. Pressed into the road harder than
         // gravity alone, it sinks.
@@ -129,8 +137,11 @@ impl Sway {
         self.roll.step(&ROLL, -felt.z, seconds);
         self.heave.step(&HEAVE, -(felt.y - GRAVITY), seconds);
 
-        let rotation = Quat::from_rotation_z(self.pitch.shown(&PITCH))
+        let along_path = Quat::from_rotation_z(self.pitch.shown(&PITCH))
             * Quat::from_rotation_x(self.roll.shown(&ROLL));
+        // The same lean, about the path's axes as the body sees them.
+        let across = body.inverse() * travel;
+        let rotation = across * along_path * across.inverse();
         Transform::from_translation(PIVOT - rotation * PIVOT + Vec3::Y * self.heave.shown(&HEAVE))
             .with_rotation(rotation)
     }
@@ -247,9 +258,9 @@ pub(crate) fn sway(
         };
         // Climbing or diving, the car's velocity has a part up or down the road; in the air, its
         // own climb, so landing stops it falling all at once and the body sinks onto its springs.
-        let gradient = track
-            .as_ref()
-            .map_or(Vec2::ZERO, |track| track.0.surface_near(car.position, car.road).gradient);
+        let gradient = track.as_ref().map_or(Vec2::ZERO, |track| {
+            track.0.surface_near(car.position, car.road).gradient
+        });
         let vertical = if car.is_airborne() {
             car.climb
         } else {
@@ -261,7 +272,8 @@ pub(crate) fn sway(
             // A car seen for the first time, or put somewhere else: its body starts at rest.
             sway.rest();
         }
-        let mut body = sway.settle(push, place.rotation, seconds);
+        let travel = world::rotation_on_surface(car.heading, gradient);
+        let mut body = sway.settle(push, travel, place.rotation, seconds);
         // A barrel roll (a Star Dash with the stick at rest): once round along the car's length,
         // about its middle, easing in and out.
         if let Some(tuning) = tuning {
@@ -306,6 +318,35 @@ mod tests {
 
     const FRAME: f32 = 1.0 / 60.0;
 
+    /// A drift's turn leans the body to the outside of its path, however far the body is swung
+    /// across it: the body's nose neither dips nor lifts for it (since v1.0.0-rc.25).
+    #[test]
+    fn a_swung_body_leans_out_of_its_turn_without_pitching() {
+        // The path along `+x`, turning right: pushed toward `+z`.
+        let push = Some(Push {
+            acceleration: Vec3::Z * 40.0,
+            impact: 0.0,
+        });
+        let tilt = |swung: f32| {
+            let body = Quat::from_rotation_y(swung.to_radians());
+            let mut sway = Sway::default();
+            let mut lean = Transform::default();
+            for _ in 0..120 {
+                lean = sway.settle(push, Quat::IDENTITY, body, FRAME);
+            }
+            // Where the body's top points, in the world.
+            body * lean.rotation * Vec3::Y
+        };
+        let straight = tilt(0.0);
+        let swung = tilt(55.0);
+        assert!(straight.z < -0.02, "no lean: {straight}");
+        assert!(
+            (swung - straight).length() < 1e-3,
+            "{swung} against {straight}"
+        );
+        assert!(swung.x.abs() < 1e-3, "the nose pitched: {swung}");
+    }
+
     /// Drives a car along `+x` for `seconds` with a world acceleration of `acceleration`, starting
     /// at `speed`, and returns its body as it stands then.
     fn pushed(acceleration: Vec3, speed: f32, seconds: f32) -> (Sway, Transform) {
@@ -315,7 +356,7 @@ mod tests {
         let mut body = Transform::default();
         for _ in 0..(seconds / FRAME) as usize {
             let push = sway.motion.update(position, velocity, FRAME);
-            body = sway.settle(push, Quat::IDENTITY, FRAME);
+            body = sway.settle(push, Quat::IDENTITY, Quat::IDENTITY, FRAME);
             velocity += acceleration * FRAME;
             position += velocity * FRAME;
         }

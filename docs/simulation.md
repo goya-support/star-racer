@@ -781,6 +781,35 @@ naturelles et plus lourdes". Two things, one drawn and one simulated.
   (a drift broken into at full lock 31 and 50 degrees round at 0.5 and 0.75 s, 35 and 53 before; let
   go of, 17.5 degrees on).
 
+### Rocking, and the drift drawn wide
+
+v1.0.0-rc.25, the user's word on 2026-12-01, having found rc.24's handling and garage "beaucoup
+mieux": "On dirait que la voiture se balance, et qu'en plus elle déporte encore trop sur le côté
+dans certains cas en situation de drift". Traced tick by tick on the shipped car in five ways into a
+drift (`how_the_shipped_drift_moves`, run by hand): the path itself never slid (the travel always
+on the drift's curve, 0 degrees off), so what moved was the body, in four ways.
+
+- **At the end of every drift the body swung 5 degrees past its line, and back**: ending the drift
+  hands a share of the body's angle to the path at once (`drift_exit_share`), but left the swing's
+  speed whole, too fast to stop in what was left. `Car::end_drift` now slows the swing by the same
+  share; the body comes into line and stays.
+- **A held drift's body swung out to 44 degrees, back to 35, and settled at 36**: the held angle
+  (`drift_button_angle`) set in over 0.4 s while the body was already on its way to the full one.
+  It now holds from the press, and a tap, let go of within a few ticks, swings on to the full angle,
+  so a tap still pivots fully (`Car::drift_angle`). A drift carried over on the held button now
+  takes 0.80 s, not 0.85.
+- **The springs felt the drift's turn in the body's frame** (`weight.rs`): as the body swung 55
+  degrees across, the turn's push went from the roll into the pitch, so every drift dipped the nose
+  and set it back again. They now feel the push along the path and lean the body about the path's
+  own axes: a drifting car leans to the outside of its turn however far it is swung, and its nose
+  stays level (`a_swung_body_leans_out_of_its_turn_without_pitching`).
+- **The drift drawn wide**: the pivot of rc.24, 1.6 m ahead, drew a body 55 degrees across 1.3 m
+  outside the line the camera looks along. `SWING_PIVOT` is 0.9 m: 0.75 m at most, the tail still
+  stepping out.
+
+Left as it is: easing the stick from full to half lock in a drift still carries the body 4 degrees
+past its new angle and back, its swing already under way, as a heavy body would.
+
 ### A press held against the drift keeps it
 
 v1.0.0-rc.24 (protocol 49), the user's word: "quand je braque pour revenir dans l'axe en maintenant

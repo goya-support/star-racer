@@ -1373,6 +1373,11 @@ impl Car {
         let turned = self.body * tuning.drift_exit_share;
         self.heading = wrap_angle(self.heading + turned);
         self.body -= turned;
+        // The body's swing back keeps its pace for what is left of it (since v1.0.0-rc.25): left
+        // whole, it could no longer stop in line and swung 5 degrees past it, then back, the car
+        // rocking at the end of every drift (the user's word "on dirait que la voiture se
+        // balance").
+        self.body_rate *= 1.0 - tuning.drift_exit_share;
         self.drift = 0;
         self.drift_charge = 0.0;
         self.drift_held = 0.0;
@@ -1407,10 +1412,15 @@ impl Car {
     /// How far across its travel the body swings in this drift, in radians: `drift_angle`, or its
     /// share `drift_button_angle` once the button has been held for a moment.
     fn drift_angle(&self, tuning: &CarTuning) -> f32 {
-        // It sets in as the button stays held, over the time its tightening takes: a tap to start
-        // a drift pivots as fully as ever.
-        let held = (self.drift_held / DRIFT_BUTTON_TIGHTEN_TIME).min(1.0);
-        let share = 1.0 - (1.0 - tuning.drift_button_angle) * held;
+        // While the button is down, the held angle; a tap lets go of it within a few ticks and
+        // the body swings on to the full angle, so a tap still pivots fully. Since v1.0.0-rc.25:
+        // it used to set in over `DRIFT_BUTTON_TIGHTEN_TIME`, so a held drift's body swung out
+        // toward the full angle first, then had to come back 9 degrees, rocking.
+        let share = if self.drift_held > 0.0 {
+            tuning.drift_button_angle
+        } else {
+            1.0
+        };
         tuning.drift_angle.to_radians() * share
     }
 
@@ -3508,11 +3518,80 @@ mod tests {
             car.step(drifting(-1.0), &tuning, &track);
             ticks_over += 1;
         }
-        near("carried over, seconds", ticks_over as f32 * TICK_SECONDS, 0.85, 0.04);
+        near("carried over, seconds", ticks_over as f32 * TICK_SECONDS, 0.80, 0.04);
         let off = off.into_inner();
         assert!(off.is_empty(), "
 {}", off.join("
 "));
+    }
+
+    /// The drift traced tick by tick on the shipped car, in five ways in: what the body, the path
+    /// and the place a pivot 0.9 m ahead (`race::SWING_PIVOT`) puts the drawn body do. Run by
+    /// hand: `cargo test --workspace how_the_shipped_drift_moves -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "a measure, run by hand"]
+    fn how_the_shipped_drift_moves() {
+        let tuning: CarTuning = ron::from_str(include_str!("../../server/data/car.ron")).unwrap();
+        let track = Track::build(&open_track()).unwrap();
+        let fast = || {
+            let mut car = Car::new(Vec2::ZERO, 0.0);
+            for _ in 0..ticks(12.0) {
+                car.step(ACCELERATE, &tuning, &track);
+            }
+            car
+        };
+        type Input = fn(usize) -> CarInput;
+        let ways: [(&str, Input); 5] = [
+            ("tapped, full lock 1.5 s, let go", |t| {
+                let steer = if t < ticks(1.5) { 1.0 } else { 0.0 };
+                CarInput::new(true, steer).with_drift(t < 3)
+            }),
+            ("held, full lock 1.5 s, let go", |t| {
+                let steer = if t < ticks(1.5) { 1.0 } else { 0.0 };
+                CarInput::new(true, steer).with_drift(t < ticks(1.5))
+            }),
+            ("steered alone, full lock 1.5 s", |t| {
+                CarInput::new(true, if t < ticks(1.5) { 1.0 } else { 0.0 })
+            }),
+            ("tapped, then half lock from 0.5 s", |t| {
+                let steer = if t < ticks(0.5) { 1.0 } else if t < ticks(1.5) { 0.5 } else { 0.0 };
+                CarInput::new(true, steer).with_drift(t < 3)
+            }),
+            ("tapped, then counter-steered at 0.8 s", |t| {
+                let steer = if t < ticks(0.8) { 1.0 } else if t < ticks(1.5) { -0.4 } else { 0.0 };
+                CarInput::new(true, steer).with_drift(t < 3)
+            }),
+        ];
+        for (name, input) in ways {
+            let mut car = fast();
+            let start = car.velocity.to_angle();
+            let origin = car.position;
+            println!("{name}:");
+            for t in 0..ticks(2.5) {
+                car.step(input(t), &tuning, &track);
+                if (t + 1) % 3 == 0 {
+                    let heading = Vec2::from_angle(car.heading);
+                    let pivot = (heading - Vec2::from_angle(car.body_heading())) * 0.9;
+                    let travel = car.velocity.normalize_or_zero();
+                    // Where the car is across a straight line from its start, and how far its
+                    // travel is off where its heading (the drift's path) points.
+                    let across = (car.position - origin).dot(Vec2::from_angle(start).perp());
+                    println!(
+                        "  t{:.2} drift {:2} body {:6.1} rate {:6.0}/s path {:6.1} yaw {:5.0}/s slip {:5.1} drawn out {:5.2} m across {:6.1} speed {:4.1}",
+                        (t + 1) as f32 * TICK_SECONDS,
+                        car.drift,
+                        car.body.to_degrees(),
+                        car.body_rate.to_degrees(),
+                        wrap_angle(car.velocity.to_angle() - start).to_degrees(),
+                        car.yaw_rate.to_degrees(),
+                        wrap_angle(car.heading - car.velocity.to_angle()).to_degrees(),
+                        pivot.dot(travel.perp()),
+                        across,
+                        car.velocity.length(),
+                    );
+                }
+            }
+        }
     }
 
     /// How the shipped car follows the stick while gripping, printed: run by hand,
