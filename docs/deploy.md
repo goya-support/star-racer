@@ -20,8 +20,17 @@ There are two ways to deploy, and they do the same three things to the machine:
   repository's `DEPLOY_HOST` variable. The Windows game is no longer packed here since v1.0.0-rc6: the site offers the installer
   of the latest GitHub release ([The installer](installer.md)); only the game servers to download
   are.
+- **`./deploy/deploy.sh`**, the same from Linux or macOS (since v1.0.0-rc.29, when the work moved
+  to a Linux machine), with the same options in shell form: `--server root@<host>`, `--game-only`,
+  `--web-path`, `--skip-build`, `--upload-only`, `--key`, and `--build-only`, which builds and
+  packs without a host and uploads nothing. It needs the musl and wasm targets (added when
+  missing), `wasm-bindgen` at the version of `Cargo.lock` and, to shrink the module, `wasm-opt`
+  (`cargo install wasm-opt`). It cannot build the Windows game server offered on the site's download
+  page, which needs a Windows toolchain: without `--game-only` the Linux one alone is packed, with a
+  warning. The machine of 2026-11-30 takes `--game-only --web-path /star-racer`, so this does not
+  matter there.
 
-Both build the game server for Linux and the client for the browser, upload them, and run
+All of them build the game server for Linux and the client for the browser, upload them, and run
 `deploy/install.sh` as root on the machine.
 
 ## What a deployment replaces, and what it never touches
@@ -152,7 +161,7 @@ Alias /star-racer /var/www/html/star-racer
 </Directory>
 ```
 
-`deploy.ps1` is given `-GameOnly -WebPath /star-racer` there: the game's page at the root of the web
+`deploy.ps1` is given `-GameOnly -WebPath /star-racer` there (`deploy.sh`, `--game-only --web-path /star-racer`): the game's page at the root of the web
 directory, no site and no downloads around it, and the check fetches `/star-racer/` and its module.
 The page plays on `/star-racer/ws`, the server beside it (`settings::game_directory`), and the native
 client's default server is the GitHub variable `GAME_SERVER`, set to that address with its path.
