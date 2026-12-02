@@ -36,7 +36,7 @@ jobs:
   # it: that workflow owns the key. Nothing goes online on a red test.
   test:
     # A fork that pushes to its own main has no key and no business deploying anywhere.
-    if: github.repository == 'joko-games/star-racer' && vars.DEPLOY_HOST != ''
+    if: github.repository == 'primo-games/project-racing' && vars.DEPLOY_HOST != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -120,6 +120,7 @@ jobs:
           rm -rf target/deploy
           mkdir -p target/deploy/web
           cp deploy/install.sh target/deploy/
+          cp deploy/migrate.sh target/deploy/
           cp "target/x86_64-unknown-linux-musl/release/$NAME-server" target/deploy/
           cp -r server/data target/deploy/data
           cp client/web/* target/deploy/web/
@@ -162,11 +163,13 @@ jobs:
 
       # install.sh refuses to run on a machine setup-server.sh has not prepared, so a
       # missing user or service stops here with a message instead of half-installing.
+      # migrate.sh first: once, it moves a machine set up for star-racer to project-racing
+      # (docs/deploy.md#renamed-project-racing-2026-12-02); every time after, it does nothing.
       - name: Upload and install
         run: |
           archive="/tmp/$NAME-deploy.tar.gz"
           scp -i ~/.ssh/deploy -o BatchMode=yes "$archive" "root@$HOST:$archive"
-          ssh -i ~/.ssh/deploy -o BatchMode=yes "root@$HOST" "set -e; rm -rf /tmp/$NAME-deploy; mkdir -p /tmp/$NAME-deploy; tar -xzf $archive -C /tmp/$NAME-deploy; cd /tmp/$NAME-deploy; sh install.sh; rm -rf /tmp/$NAME-deploy $archive"
+          ssh -i ~/.ssh/deploy -o BatchMode=yes "root@$HOST" "set -e; rm -rf /tmp/$NAME-deploy; mkdir -p /tmp/$NAME-deploy; tar -xzf $archive -C /tmp/$NAME-deploy; cd /tmp/$NAME-deploy; sh migrate.sh; sh install.sh; rm -rf /tmp/$NAME-deploy $archive"
 
       # The page is fetched back, so a deployment that cannot be played does not pass for a good
       # one. The three things that can be wrong are each asked about separately.

@@ -170,8 +170,11 @@ client's default server is the GitHub variable `GAME_SERVER`, set to that addres
 
 The game is called project-racing for now (the user's word on 2026-12-02: "Le projet est maintenant
 et temporaire project-racing"), served at `/project-racing/` of the machine of 2026-11-30. Since the
-name `install.sh` derives everything from is `project-racing`, the machine follows by hand once,
-before the first deployment under the new name, as it did for Star Racer on 2026-11-11:
+name `install.sh` derives everything from is `project-racing`, the machine follows once, before
+the first deployment under the new name. Since v1.0.0-rc.32 `deploy/migrate.sh` does it, run by the
+Deploy workflow before `install.sh` (the user has no PC for a while, so deployments go through
+GitHub; the workflow's key is one made for it that day, added to the machine by the user from
+Scaleway's console); it does nothing once the move is done:
 
 - stop and disable `star-racer.service`; make the `project-racing` user, move
   `/home/star-racer` to `/home/project-racing` (the accounts, the ladder, the progress, the
@@ -197,32 +200,32 @@ The machine was reinstalled again on 2026-11-17 (Ubuntu 26.04, one core, 950 MB)
 certbot certificate for `<domain>` only, its TLS virtual host
 (`sites-available/000-default-le-ssl.conf`) serving `/var/www/html`, plain HTTP redirecting to it,
 and nothing of the game. The game was set up by hand that day, in the setup script's layout: the
-`project-racing` system user and home, `/var/www/html/project-racing/`, and the unit:
+`star-racer` system user and home, `/var/www/html/star-racer/`, and the unit:
 
 ```ini
-# /etc/systemd/system/project-racing.service
+# /etc/systemd/system/star-racer.service
 [Service]
-User=project-racing
-Group=project-racing
-WorkingDirectory=/home/project-racing
-ExecStart=/home/project-racing/project-racing-server --data-dir /home/project-racing/data --port 8081
+User=star-racer
+Group=star-racer
+WorkingDirectory=/home/star-racer
+ExecStart=/home/star-racer/star-racer-server --data-dir /home/star-racer/data --port 8081
 Environment=RUST_LOG=info
 Restart=on-failure
 RestartSec=2
 ```
 
 The game is served at the root of the domain, so the page finds its server at `/ws`. The TLS
-virtual host gained one line, `Include /etc/apache2/project-racing.conf`, after certbot's own (the file
-before it is kept beside it, `.before-project-racing.<date>`), and `proxy` and `proxy_http` were
+virtual host gained one line, `Include /etc/apache2/star-racer.conf`, after certbot's own (the file
+before it is kept beside it, `.before-star-racer.<date>`), and `proxy` and `proxy_http` were
 enabled:
 
 ```apache
-# /etc/apache2/project-racing.conf
-DocumentRoot /var/www/html/project-racing
+# /etc/apache2/star-racer.conf
+DocumentRoot /var/www/html/star-racer
 <Location "/ws">
 	ProxyPass "http://127.0.0.1:8081/ws" upgrade=websocket
 </Location>
-<Directory "/var/www/html/project-racing">
+<Directory "/var/www/html/star-racer">
 	Options -Indexes
 	AllowOverride None
 	Require all granted
@@ -235,7 +238,7 @@ DocumentRoot /var/www/html/project-racing
 On 2026-11-24 the machine was made again by the user (Ubuntu 26.04, 2 cores, 3.9 GB, a disk of
 17 GB, Apache and a certbot certificate for the site's domain only), and the game set up on it by
 hand in exactly the layout above: the user, the home, the web directory, the unit (now with an
-`[Install]` section, enabled so it starts with the machine), `/etc/apache2/project-racing.conf`
+`[Install]` section, enabled so it starts with the machine), `/etc/apache2/star-racer.conf`
 included after certbot's line in `000-default-le-ssl.conf` (the file before kept beside it), and
 `proxy` and `proxy_http` enabled. No `mail.netrc` yet: feedback is kept on the machine, not mailed
 (docs/feedback.md).
@@ -250,14 +253,14 @@ directory and unit as the script's, but wired into Apache the way the other site
 is, which leaves the virtual host certbot wrote untouched:
 
 ```text
-/etc/apache2/conf-available/project-racing.conf   enabled with a2enconf, so every virtual host has it
+/etc/apache2/conf-available/star-racer.conf   enabled with a2enconf, so every virtual host has it
 ```
 
 ```apache
-<Location "/project-racing/ws">
+<Location "/star-racer/ws">
 	ProxyPass "http://127.0.0.1:8081/ws" upgrade=websocket
 </Location>
-<Directory "/var/www/html/project-racing">
+<Directory "/var/www/html/star-racer">
 	Options -Indexes
 	AllowOverride None
 	Require all granted
