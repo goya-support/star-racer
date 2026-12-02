@@ -261,7 +261,7 @@ within their reach of it, and looks at those only: 0.51 ms a tick there, 0.41 on
 (1.74 before). The answers are the same as looking at every piece, which a test checks every 2.5 m
 over an oval and a crossing; a position off the grid, far from any road, still looks at them all.
 Measured by `a_full_field_costs` (`sim/src/autopilot.rs`, run by hand with
-`STAR_RACER_BENCH_TRACK`).
+`PROJECT_RACING_BENCH_TRACK`).
 
 ## Widths
 

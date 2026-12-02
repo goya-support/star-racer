@@ -20,8 +20,8 @@ use argon2::Argon2;
 use argon2::password_hash::phc::PasswordHash;
 use argon2::password_hash::{PasswordHasher, PasswordVerifier};
 use serde::{Deserialize, Serialize};
-use star_racer_protocol::auth::{self, PublicKey};
-use star_racer_protocol::{RejectReason, is_valid_nickname, is_valid_password};
+use project_racing_protocol::auth::{self, PublicKey};
+use project_racing_protocol::{RejectReason, is_valid_nickname, is_valid_password};
 use tokio::sync::mpsc;
 use tracing::{error, info, warn};
 

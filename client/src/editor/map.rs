@@ -7,8 +7,8 @@ use bevy::light::NotShadowCaster;
 use bevy::pbr::DistanceFog;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
-use star_racer_sim::track::Track;
-use star_racer_sim::track::editing;
+use project_racing_sim::track::Track;
+use project_racing_sim::track::editing;
 
 use super::{Editor, panel};
 use crate::camera::MainCamera;

@@ -8,7 +8,7 @@ updater"), the Windows game comes as an installer and keeps itself up to date. B
 
 `StarRacer-win-Setup.exe`, the latest release's (the site's DOWNLOAD links to it), installs the game
 in one click and a few seconds: no wizard, no administrator, for the user alone (in
-`%LocalAppData%\StarRacer`), with Star Racer in the Start menu and on the desktop under the game's
+`%LocalAppData%\StarRacer`), with Project Racing in the Start menu and on the desktop under the game's
 logo ([The logos](logo.md)), the logo shown while it installs, and an entry in the system's
 installed apps to remove it. The game starts once it is installed.
 
@@ -40,7 +40,7 @@ player, and a failure to reach GitHub is only logged.
 **The release** (`.github/workflows/release.yml`, on the Windows runner, after the client is built
 and zipped): `dotnet tool install --global vpk` at that same version, then `vpk pack` with the
 package folder (the program, the license, the font's), the version from the tag without its `v`,
-the id `StarRacer`, the title and authors "Star Racer", the `.ico` and the logo as the splash. Its
+the id `StarRacer`, the title and authors "Project Racing", the `.ico` and the logo as the splash. Its
 output goes into the release beside the zips:
 
 | File | What it is |

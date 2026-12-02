@@ -28,10 +28,10 @@ use bevy::audio::{AddAudioSource, GlobalVolume, Volume};
 use bevy::input_focus::InputFocus;
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
-use star_racer_protocol::{CarId, LobbyPhase, PlayerStatus};
-use star_racer_sim::TICK_RATE;
-use star_racer_sim::car::Car;
-use star_racer_sim::race;
+use project_racing_protocol::{CarId, LobbyPhase, PlayerStatus};
+use project_racing_sim::TICK_RATE;
+use project_racing_sim::car::Car;
+use project_racing_sim::race;
 
 use self::bang::Recorded;
 use self::drone::{Controls, Drive, Drone};
@@ -248,7 +248,7 @@ fn add_sounds(
     });
     // The hop: "PAF", the bang of a single-cylinder four-stroke firing (`sound/bang.rs`).
     let hop = recorded.add(bang::four_stroke_bang());
-    let horns = (0..star_racer_protocol::CAR_HORNS)
+    let horns = (0..project_racing_protocol::CAR_HORNS)
         .map(|index| recorded.add(horn::horn(index)))
         .collect();
     // The thruster lighting: a deep thump and a roar of air opening upward, a second push.
@@ -462,7 +462,7 @@ fn lap_begun(before: u32, now: u32, laps: u32) -> bool {
 #[derive(Default)]
 struct CarHeard {
     /// Whose car it was: a spectator who changes car hears no event for the change.
-    id: Option<star_racer_protocol::CarId>,
+    id: Option<project_racing_protocol::CarId>,
     car: Car,
     hit: f64,
 }

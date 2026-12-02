@@ -1,4 +1,4 @@
-# Star Racer
+# Project Racing
 
 [![Build server](https://github.com/joko-games/star-racer/actions/workflows/build-server.yml/badge.svg)](https://github.com/joko-games/star-racer/actions/workflows/build-server.yml)
 [![Test server](https://github.com/joko-games/star-racer/actions/workflows/test-server.yml/badge.svg)](https://github.com/joko-games/star-racer/actions/workflows/test-server.yml)
@@ -24,8 +24,8 @@ Or build it and play it against a local server (below).
 
 ```sh
 cargo build --workspace
-target/debug/star-racer-server
-target/debug/star-racer-client --server 127.0.0.1
+target/debug/project-racing-server
+target/debug/project-racing-client --server 127.0.0.1
 ```
 
 Without `--server`, the client plays on the deployed server, `<domain>`.
@@ -64,7 +64,7 @@ Useful client options (`--help` for all of them): `--guest` (or `--account <name
 The client also runs in the browser (WebGL2). With the server running and `cargo install wasm-server-runner` done:
 
 ```sh
-cargo run --release -p star-racer-client --target wasm32-unknown-unknown
+cargo run --release -p project-racing-client --target wasm32-unknown-unknown
 ```
 
 then open <http://127.0.0.1:1334>. Settings go in the page address, for example `?guest`. Tools, deployment builds and `wasm-opt` are described in [docs/web.md](docs/web.md).

@@ -18,9 +18,9 @@ use std::time::{Duration, SystemTime};
 use anyhow::{Context, Result, bail};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
-use star_racer_protocol::{MAX_TRACK_ITEMS, MAX_TRACK_LENGTH, PublishError};
-use star_racer_sim::car::CarTuning;
-use star_racer_sim::track::{Track, TrackDescription};
+use project_racing_protocol::{MAX_TRACK_ITEMS, MAX_TRACK_LENGTH, PublishError};
+use project_racing_sim::car::CarTuning;
+use project_racing_sim::track::{Track, TrackDescription};
 use tokio::sync::watch;
 use tracing::{info, warn};
 
@@ -262,7 +262,7 @@ pub struct Author {
 /// characters than letters and digits a dash, after [`USER_TRACK_PREFIX`]. `None` for a name that
 /// is not a valid one for a lobby, or holds no letter or digit.
 pub fn user_track_key(name: &str) -> Option<String> {
-    if !star_racer_protocol::is_valid_lobby_name(name) {
+    if !project_racing_protocol::is_valid_lobby_name(name) {
         return None;
     }
     let mut slug = String::new();
@@ -319,8 +319,8 @@ fn read_ron<T: DeserializeOwned>(path: &Path) -> Result<T> {
 
 #[cfg(test)]
 mod tests {
-    use star_racer_sim::autopilot::{self, Style};
-    use star_racer_sim::track::scenery::Prop;
+    use project_racing_sim::autopilot::{self, Style};
+    use project_racing_sim::track::scenery::Prop;
 
     use super::*;
 
@@ -338,7 +338,7 @@ mod tests {
         );
         assert_eq!(user_track_key("--"), None);
         let dir =
-            std::env::temp_dir().join(format!("star-racer-user-tracks-{}", std::process::id()));
+            std::env::temp_dir().join(format!("project-racing-user-tracks-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         let kept = UserTracks::kept_in(dir.clone());
         assert!(kept.load().is_empty(), "no directory is no track");

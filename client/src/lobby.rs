@@ -5,13 +5,13 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use bevy::prelude::*;
-use star_racer_protocol::ranked::{LeaderboardEntry, RankedProfile};
-use star_racer_protocol::rewards::{self, Reward};
-use star_racer_protocol::{
+use project_racing_protocol::ranked::{LeaderboardEntry, RankedProfile};
+use project_racing_protocol::rewards::{self, Reward};
+use project_racing_protocol::{
     CarId, ClientMessage, JoinError, LobbyId, LobbyPhase, LobbyPlayer, LobbySettings, LobbyState,
     LobbySummary, OnlinePlayer, PlayerStatus, RatingChange, TrackInfo,
 };
-use star_racer_sim::track::{Track, TrackDescription};
+use project_racing_sim::track::{Track, TrackDescription};
 
 use crate::net::{Connection, NetEvent, Network};
 use crate::race::SnapshotBuffer;
@@ -89,7 +89,7 @@ impl Tracks {
     ) {
         let thumbnail = images.add(thumbnail::render(&track));
         self.0.insert(
-            star_racer_protocol::TRY_TRACK.to_owned(),
+            project_racing_protocol::TRY_TRACK.to_owned(),
             TrackEntry {
                 description: description.clone(),
                 track: Arc::new(track),
@@ -440,11 +440,11 @@ fn follow_script(
                 min_players: lobby.min_players,
                 // With bots, as many cars as a lobby holds.
                 max_players: if lobby.bots > 0 {
-                    star_racer_protocol::MAX_LOBBY_PLAYERS
+                    project_racing_protocol::MAX_LOBBY_PLAYERS
                 } else {
                     8
                 },
-                bots: lobby.bots.min(star_racer_protocol::MAX_LOBBY_PLAYERS - 1),
+                bots: lobby.bots.min(project_racing_protocol::MAX_LOBBY_PLAYERS - 1),
             })
         }
     };

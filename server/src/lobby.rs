@@ -17,16 +17,16 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use axum::body::Bytes;
-use star_racer_protocol::{
+use project_racing_protocol::{
     self as protocol, CarId, CarLook, CarSnapshot, HONK_EVERY_TICKS, JoinError, LobbyId,
     LobbyPhase, LobbyPlayer, LobbySettings, LobbyState, LobbyStatus, LobbySummary, MAX_INPUT_LEAD,
     PlayerStatus, RaceResult, RatingChange, ServerMessage, Snapshot, XpGain, rewards,
 };
-use star_racer_sim::autopilot;
-use star_racer_sim::car::{Car, CarInput, CarTuning};
-use star_racer_sim::race::{self, Progress, RaceStanding, StartTiming};
-use star_racer_sim::track::Track;
-use star_racer_sim::{TICK_DURATION, TICK_RATE, TICK_SECONDS};
+use project_racing_sim::autopilot;
+use project_racing_sim::car::{Car, CarInput, CarTuning};
+use project_racing_sim::race::{self, Progress, RaceStanding, StartTiming};
+use project_racing_sim::track::Track;
+use project_racing_sim::{TICK_DURATION, TICK_RATE, TICK_SECONDS};
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio::time::{self, MissedTickBehavior};
 use tracing::{debug, info};
@@ -1363,7 +1363,7 @@ impl Lobby {
 mod tests {
     use std::path::Path;
 
-    use star_racer_sim::race::StartGrade;
+    use project_racing_sim::race::StartGrade;
 
     use super::*;
     use crate::content;

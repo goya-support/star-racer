@@ -9,7 +9,7 @@ use bevy::prelude::*;
 use bevy::ecs::system::NonSendMarker;
 use bevy::winit::WINIT_WINDOWS;
 
-/// The page's home screen icon, rendered from `logo/star-racer.svg`: large enough for any size a
+/// The page's home screen icon, rendered from `logo/project-racing.svg`: large enough for any size a
 /// window asks for, which the system scales down.
 const ICON: &[u8] = include_bytes!("../web/icon-192.png");
 

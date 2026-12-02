@@ -1,4 +1,4 @@
-# Builds Star Racer, starts the server in the background and runs the client against it, then stops
+# Builds Project Racing, starts the server in the background and runs the client against it, then stops
 # the server when the client closes. Anything this script does not recognise goes to the client,
 # so every client option works here (`--help` lists them).
 #
@@ -37,8 +37,8 @@ if ($clientArgs -notcontains '--server') { $clientArgs = @('--server', '127.0.0.
 $log = 'target/server.log'
 $errLog = 'target/server.err.log'
 $profileDir = if ($release) { 'release' } else { 'debug' }
-$serverExe = "target/$profileDir/star-racer-server.exe"
-$clientExe = "target/$profileDir/star-racer-client.exe"
+$serverExe = "target/$profileDir/project-racing-server.exe"
+$clientExe = "target/$profileDir/project-racing-client.exe"
 
 function Test-Listening {
     return [bool](Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue)

@@ -16,7 +16,7 @@ interface frames with, a BETA tag standing on its top edge:
   Bottom right on a desk; top left on a touchscreen, which has no keys to hint at and whose bottom
   belongs to the thumbs and the gauges, while the race leaves the top left empty (the circuit's
   name is hidden during a race since v0.1.5).
-- **On every other screen** (`spawn_menu_panel`): STAR RACER · BETA and the version, and FEEDBACK /
+- **On every other screen** (`spawn_menu_panel`): PROJECT RACING · BETA and the version, and FEEDBACK /
   BUG. It replaced the version written small in the bottom left corner, where it stays, except
   where a screen holds something there (`menu_panel_place`, since v0.1.13, after the user found
   it covering the first screen): in the garage it sits at the bottom middle, under the car, clear
@@ -66,7 +66,7 @@ password ...
 Since v1.0.0-rc1 the mail goes to that same mailbox, the login's address, which sends to itself: no
 address is written in the repository.
 
-(`chmod 600` it, **owned by the service's user**, `star-racer`: the user's first copy belonged to root,
+(`chmod 600` it, **owned by the service's user**, `project-racing`: the user's first copy belonged to root,
 which the server cannot read.) Its `machine` is the SMTP server and its `login` the sender. Without
 it, feedback is only kept, and read from the file.
 

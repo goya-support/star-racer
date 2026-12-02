@@ -28,17 +28,17 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            asset: star-racer-windows-x86_64.zip
-            binary: star-racer-client.exe
-            standalone: star-racer-windows-x86_64.exe
+            asset: project-racing-windows-x86_64.zip
+            binary: project-racing-client.exe
+            standalone: project-racing-windows-x86_64.exe
           - os: ubuntu-latest
-            asset: star-racer-linux-x86_64.tar.gz
-            binary: star-racer-client
-            standalone: star-racer-linux-x86_64
+            asset: project-racing-linux-x86_64.tar.gz
+            binary: project-racing-client
+            standalone: project-racing-linux-x86_64
           - os: macos-latest
-            asset: star-racer-macos-arm64.tar.gz
-            binary: star-racer-client
-            standalone: star-racer-macos-arm64
+            asset: project-racing-macos-arm64.tar.gz
+            binary: project-racing-client
+            standalone: project-racing-macos-arm64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
@@ -71,10 +71,10 @@ jobs:
           restore-keys: release-${{ matrix.os }}-
 
       # The client alone, optimized: one file, its fonts inside it, playing on the server the
-      # repository's GAME_SERVER variable names (STAR_RACER_SERVER), unless told otherwise.
-      - run: cargo build --locked --release -p star-racer-client
+      # repository's GAME_SERVER variable names (PROJECT_RACING_SERVER), unless told otherwise.
+      - run: cargo build --locked --release -p project-racing-client
         env:
-          STAR_RACER_SERVER: ${{ vars.GAME_SERVER }}
+          PROJECT_RACING_SERVER: ${{ vars.GAME_SERVER }}
 
       - name: Package
         shell: bash
@@ -83,15 +83,15 @@ jobs:
           # les binaires en standalone aussi, et .exe pour windows"): one file that runs as it is,
           # its fonts inside it, nothing to unpack or install.
           cp "target/release/${{ matrix.binary }}" "${{ matrix.standalone }}"
-          mkdir -p package/star-racer
-          cp "target/release/${{ matrix.binary }}" package/star-racer/
-          cp LICENSE package/star-racer/
-          cp client/assets/fonts/OFL.txt package/star-racer/FONT-LICENSE.txt
+          mkdir -p package/project-racing
+          cp "target/release/${{ matrix.binary }}" package/project-racing/
+          cp LICENSE package/project-racing/
+          cp client/assets/fonts/OFL.txt package/project-racing/FONT-LICENSE.txt
           cd package
           if [ "${{ runner.os }}" = "Windows" ]; then
-            7z a "../${{ matrix.asset }}" star-racer
+            7z a "../${{ matrix.asset }}" project-racing
           else
-            tar czf "../${{ matrix.asset }}" star-racer
+            tar czf "../${{ matrix.asset }}" project-racing
           fi
 
       - uses: actions/upload-artifact@v4
@@ -116,12 +116,12 @@ jobs:
           "$USERPROFILE/.dotnet/tools/vpk" pack \
             --packId StarRacer \
             --packVersion "${TAG#v}" \
-            --packDir package/star-racer \
-            --mainExe star-racer-client.exe \
-            --packTitle "Star Racer" \
+            --packDir package/project-racing \
+            --mainExe project-racing-client.exe \
+            --packTitle "Project Racing" \
             --packAuthors "Joko Games" \
-            --icon logo/star-racer.ico \
-            --splashImage logo/star-racer.png \
+            --icon logo/project-racing.ico \
+            --splashImage logo/project-racing.png \
             --outputDir velopack
           ls -l velopack
 
@@ -148,12 +148,12 @@ jobs:
       - name: Check the required builds are there
         run: |
           ls -l assets
-          for required in star-racer-windows-x86_64.zip star-racer-linux-x86_64.tar.gz \
-              star-racer-windows-x86_64.exe star-racer-linux-x86_64 \
+          for required in project-racing-windows-x86_64.zip project-racing-linux-x86_64.tar.gz \
+              project-racing-windows-x86_64.exe project-racing-linux-x86_64 \
               StarRacer-win-Setup.exe releases.win.json; do
             [ -f "assets/$required" ] || { echo "::error::$required was not built"; exit 1; }
           done
-          [ -f assets/star-racer-macos-arm64.tar.gz ] && [ -f assets/star-racer-macos-arm64 ] \
+          [ -f assets/project-racing-macos-arm64.tar.gz ] && [ -f assets/project-racing-macos-arm64 ] \
             || echo "::warning::no macOS build this time: released without it"
 
       # The notes are the version's commit message, which says what changed and why.
@@ -170,7 +170,7 @@ jobs:
         run: |
           gh release create "$TAG" assets/* \
             --repo "${{ github.repository }}" \
-            --title "Star Racer $TAG" \
+            --title "Project Racing $TAG" \
             --notes-file notes.md \
             --latest \
           || gh release upload "$TAG" assets/* --repo "${{ github.repository }}" --clobber

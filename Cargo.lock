@@ -4715,6 +4715,80 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5"
 
 [[package]]
+name = "project-racing-client"
+version = "1.0.0-rc.30"
+dependencies = [
+ "anyhow",
+ "bevy",
+ "clap",
+ "directories",
+ "futures-util",
+ "getrandom 0.4.3",
+ "js-sys",
+ "project-racing-protocol",
+ "project-racing-sim",
+ "ron",
+ "rustls",
+ "serde",
+ "sys-locale",
+ "tokio",
+ "tokio-tungstenite-wasm",
+ "velopack",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "winit",
+ "winresource",
+]
+
+[[package]]
+name = "project-racing-logger"
+version = "1.0.0-rc.30"
+dependencies = [
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "project-racing-protocol"
+version = "1.0.0-rc.30"
+dependencies = [
+ "bitcode",
+ "ed25519-dalek",
+ "getrandom 0.4.3",
+ "glam",
+ "project-racing-sim",
+ "ron",
+]
+
+[[package]]
+name = "project-racing-server"
+version = "1.0.0-rc.30"
+dependencies = [
+ "anyhow",
+ "argon2",
+ "axum",
+ "clap",
+ "futures-util",
+ "project-racing-logger",
+ "project-racing-protocol",
+ "project-racing-sim",
+ "ron",
+ "serde",
+ "tokio",
+ "tokio-tungstenite",
+ "tracing",
+]
+
+[[package]]
+name = "project-racing-sim"
+version = "1.0.0-rc.30"
+dependencies = [
+ "bitcode",
+ "glam",
+ "ron",
+ "serde",
+]
+
+[[package]]
 name = "pxfm"
 version = "0.1.30"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5386,80 +5460,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "115beb9c69db2393ff10b75a1b8587a51716e5551d015001e55320ed279d32f9"
 dependencies = [
  "const_panic",
-]
-
-[[package]]
-name = "star-racer-client"
-version = "1.0.0-rc.29"
-dependencies = [
- "anyhow",
- "bevy",
- "clap",
- "directories",
- "futures-util",
- "getrandom 0.4.3",
- "js-sys",
- "ron",
- "rustls",
- "serde",
- "star-racer-protocol",
- "star-racer-sim",
- "sys-locale",
- "tokio",
- "tokio-tungstenite-wasm",
- "velopack",
- "wasm-bindgen-futures",
- "web-sys",
- "winit",
- "winresource",
-]
-
-[[package]]
-name = "star-racer-logger"
-version = "1.0.0-rc.29"
-dependencies = [
- "tracing-subscriber",
-]
-
-[[package]]
-name = "star-racer-protocol"
-version = "1.0.0-rc.29"
-dependencies = [
- "bitcode",
- "ed25519-dalek",
- "getrandom 0.4.3",
- "glam",
- "ron",
- "star-racer-sim",
-]
-
-[[package]]
-name = "star-racer-server"
-version = "1.0.0-rc.29"
-dependencies = [
- "anyhow",
- "argon2",
- "axum",
- "clap",
- "futures-util",
- "ron",
- "serde",
- "star-racer-logger",
- "star-racer-protocol",
- "star-racer-sim",
- "tokio",
- "tokio-tungstenite",
- "tracing",
-]
-
-[[package]]
-name = "star-racer-sim"
-version = "1.0.0-rc.29"
-dependencies = [
- "bitcode",
- "glam",
- "ron",
- "serde",
 ]
 
 [[package]]

@@ -8,7 +8,7 @@ gets a GitHub release with the desktop client to download, and the site offers i
 (`StarRacer-win-Setup.exe`, [The installer](installer.md)), which also feeds the installed games'
 updates, and the Linux build. From v0.1.7 to v1.0.0-rc5, while GitHub was gone (2026-11-23, "Je
 n'ai plus github"), `deploy.ps1` built the Windows client and put it on the site at
-`/downloads/star-racer-windows-x86_64.zip`; the game servers to download still are put there.
+`/downloads/project-racing-windows-x86_64.zip`; the game servers to download still are put there.
 
 ## When a release is made
 
@@ -32,20 +32,20 @@ versions that only record a deployment. A tag can be released again by hand from
    Linux x86-64 and macOS on Apple silicon. Nothing is built on this machine, which has no
    toolchain for the other two. The client is one file: its fonts are compiled in, and natively it
    plays on the server the repository's `GAME_SERVER` variable names, passed to the build as
-   `STAR_RACER_SERVER` (since v1.0.0-rc1, no address in the repository), unless told otherwise (see
+   `PROJECT_RACING_SERVER` (since v1.0.0-rc1, no address in the repository), unless told otherwise (see
    [Protocol](protocol.md#the-servers-address)).
    A release build on Windows opens no console window beside the game (`windows_subsystem`); a debug
    one keeps it, for the logs.
-2. **Packages** each in a folder `star-racer/` with the binary, `LICENSE` (the Unlicense) and
-   `FONT-LICENSE.txt` (Saira's OFL), as `star-racer-windows-x86_64.zip`,
-   `star-racer-linux-x86_64.tar.gz` and `star-racer-macos-arm64.tar.gz`.
+2. **Packages** each in a folder `project-racing/` with the binary, `LICENSE` (the Unlicense) and
+   `FONT-LICENSE.txt` (Saira's OFL), as `project-racing-windows-x86_64.zip`,
+   `project-racing-linux-x86_64.tar.gz` and `project-racing-macos-arm64.tar.gz`.
    And, since v1.0.0-rc15 (the user's word on 2026-11-25: "Tu proposeras les binaires en
    standalone aussi, et .exe pour windows"), the program alone, one file that runs as it is, its
-   fonts compiled in: `star-racer-windows-x86_64.exe`, `star-racer-linux-x86_64` and
-   `star-racer-macos-arm64`. The download page offers the first two under OR JUST THE PROGRAM;
+   fonts compiled in: `project-racing-windows-x86_64.exe`, `project-racing-linux-x86_64` and
+   `project-racing-macos-arm64`. The download page offers the first two under OR JUST THE PROGRAM;
    they do not update themselves, and the Linux one has to be made runnable (`chmod +x`), a
    download losing the permission.
-3. **Publishes** the release "Star Racer vX.Y.Z", marked latest, its notes the version's commit
+3. **Publishes** the release "Project Racing vX.Y.Z", marked latest, its notes the version's commit
    message, which says what changed and why. It publishes as long as Windows and Linux were built: GitHub's macOS
    runners are often out of capacity, the job then cancelled without a runner (twice for
    v1.0.0-rc2), and since v1.0.0-rc4 a release goes out without macOS rather than not at all, at
@@ -71,7 +71,7 @@ since v0.1.10 it has none, the downloads being the site's (the user's list of 20
 
 **The game server is offered too, since v0.1.14** (the user's list of 2026-11-23: the server with
 its data and how to run it): a second card on `site/download.html`, OR RUN YOUR OWN SERVER, with
-`downloads/star-racer-server-windows-x86_64.zip` and `downloads/star-racer-server-linux-x86_64.tar.gz`,
+`downloads/project-racing-server-windows-x86_64.zip` and `downloads/project-racing-server-linux-x86_64.tar.gz`,
 both packed by `deploy.ps1`: the program, its `data` folder (the circuits and `car.ron`), the
 license and `deploy/server-readme.txt` as `README.txt`. The server looks for `data` beside itself
 when it is given no `--data-dir` and is not run from the repository, so it starts from its folder

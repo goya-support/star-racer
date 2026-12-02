@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds Star Racer, starts the server in the background and runs the client against it, then stops
+# Builds Project Racing, starts the server in the background and runs the client against it, then stops
 # the server when the client closes: run.ps1 for Linux and macOS. Anything this script does not
 # recognise goes to the client, so every client option works here (`--help` lists them).
 #
@@ -39,8 +39,8 @@ log=target/server.log
 err_log=target/server.err.log
 profile=debug
 $release && profile=release
-server_exe="target/$profile/star-racer-server"
-client_exe="target/$profile/star-racer-client"
+server_exe="target/$profile/project-racing-server"
+client_exe="target/$profile/project-racing-client"
 
 say() { printf '\033[36m==> %s\033[0m\n' "$*"; }
 

@@ -13,7 +13,7 @@
 
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
-use star_racer_protocol::{
+use project_racing_protocol::{
     CarLook, LobbySettings, MAX_LAPS, MAX_LOBBY_PLAYERS, is_valid_lobby_name, is_valid_nickname,
 };
 

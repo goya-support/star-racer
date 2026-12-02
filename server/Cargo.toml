@@ -1,6 +1,6 @@
 [package]
-name = "star-racer-server"
-version = "1.0.0-rc.29"
+name = "project-racing-server"
+version = "1.0.0-rc.30"
 edition = "2024"
 license = "Unlicense"
 
@@ -8,9 +8,9 @@ license = "Unlicense"
 anyhow.workspace = true
 axum = { version = "0.8.9", features = ["ws"] }
 clap = { version = "4.6.7", features = ["derive"] }
-star-racer-logger.workspace = true
-star-racer-protocol.workspace = true
-star-racer-sim.workspace = true
+project-racing-logger.workspace = true
+project-racing-protocol.workspace = true
+project-racing-sim.workspace = true
 ron.workspace = true
 serde.workspace = true
 tokio = { workspace = true, features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }

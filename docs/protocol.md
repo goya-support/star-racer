@@ -28,12 +28,12 @@ the client works out the WebSocket address (`settings::server_url`):
 | Typed | Connects to | Why |
 | --- | --- | --- |
 | `<domain>` | `wss://<domain>/ws` | a host out on the network is behind the proxy, over TLS, at the path every deployment serves |
-| `<old domain>/star-racer` | `wss://<old domain>/star-racer/ws` | a path is the directory the game is served from |
+| `<old domain>/project-racing` | `wss://<old domain>/project-racing/ws` | a path is the directory the game is served from |
 | `localhost`, `127.0.0.1`, `192.168.…`, `10.…`, `[::1]` | `ws://…:8080/ws` | a server run by hand has no proxy and no certificate, and listens on its own port |
 | `https://…`, `http://…` | `wss://…`, `ws://…` | pasted from a browser, the scheme says which |
 | `ws://…`, `wss://…` | as written | |
 
-Natively the default is the server named when the game is built, `STAR_RACER_SERVER`, else
+Natively the default is the server named when the game is built, `PROJECT_RACING_SERVER`, else
 `localhost` (since v1.0.0-rc1: no address is written in the repository, at the user's word; the
 release workflow passes the deployed one from the GitHub variable `GAME_SERVER`). From 2026-11-11 to
 then it was the deployed server, written in the code. What wins: `--server` (or `?server=`), then the host typed in the settings,

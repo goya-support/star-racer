@@ -9,8 +9,8 @@
 //! back to the first piece's and the road down to the line's height on the way.
 
 use serde::{Deserialize, Serialize};
-use star_racer_sim::track::editing;
-use star_racer_sim::track::{
+use project_racing_sim::track::editing;
+use project_racing_sim::track::{
     Elevation, MAX_WIDTH, MIN_WIDTH, Segment, TrackDescription, Widening,
 };
 
@@ -331,7 +331,7 @@ impl Draft {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use star_racer_sim::track::{MIN_CLEARANCE, Track, TrackError};
+    use project_racing_sim::track::{MIN_CLEARANCE, Track, TrackError};
 
     /// The first circuit builds, closed by the editor.
     #[test]

@@ -1,6 +1,6 @@
 [package]
-name = "star-racer-logger"
-version = "1.0.0-rc.29"
+name = "project-racing-logger"
+version = "1.0.0-rc.30"
 edition = "2024"
 license = "Unlicense"
 

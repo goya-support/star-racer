@@ -44,7 +44,7 @@ writing to it. Nothing goes online on a red test. The second cross-compiles the 
 `x86_64-unknown-linux-musl`, builds the client for the browser in the `web` profile, runs `wasm-bindgen` at
 the version the lock file names and `wasm-opt` over the result, then uploads the lot and runs
 `deploy/install.sh` on the machine over SSH. It ends by fetching the page back, checking the
-module is served as `application/wasm` and that `/star-racer/ws` is not a 404, so a deployment that
+module is served as `application/wasm` and that `/project-racing/ws` is not a 404, so a deployment that
 cannot be played does not pass for a good one.
 
 Between them, those two jobs are a stronger check than the four: they are the only place the

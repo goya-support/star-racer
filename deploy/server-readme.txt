@@ -1,11 +1,11 @@
-STAR RACER - GAME SERVER
+PROJECT RACING - GAME SERVER
 
 The same server the game runs online, with its data: the circuits (data/tracks) and the car's
 tuning (data/car.ron), which it reloads every second while it runs.
 
 RUNNING IT
 
-  Start star-racer-server from inside this folder. It listens on port 8080 of this computer
+  Start project-racing-server from inside this folder. It listens on port 8080 of this computer
   only, and logs what it does.
 
   In the downloaded game: SETTINGS, then SERVER, and type 127.0.0.1.

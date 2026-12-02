@@ -4,7 +4,7 @@
 #
 #   cargo run --release --manifest-path tools/icon/Cargo.toml --target-dir target/tools
 [package]
-name = "star-racer-icon"
+name = "project-racing-icon"
 version = "0.1.0"
 edition = "2024"
 publish = false

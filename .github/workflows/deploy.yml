@@ -28,8 +28,8 @@ env:
   CARGO_TERM_COLOR: always
   # The three names this workflow has of its own. A rename of the game is these three lines.
   HOST: ${{ vars.DEPLOY_HOST }}
-  WEB_PATH: /star-racer
-  NAME: star-racer
+  WEB_PATH: /project-racing
+  NAME: project-racing
 
 jobs:
   # The same tests the "Test server" workflow runs, restored from its cache and never saving to
@@ -51,7 +51,7 @@ jobs:
           key: test-server-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: test-server-
 
-      - run: cargo test --locked -p star-racer-server -p star-racer-protocol -p star-racer-sim -p star-racer-logger
+      - run: cargo test --locked -p project-racing-server -p project-racing-protocol -p project-racing-sim -p project-racing-logger
 
   deploy:
     needs: test
@@ -107,10 +107,10 @@ jobs:
       # has a cache of its own, so neither disturbs the other
       # (see docs/architecture.md#feature-unification).
       - name: Build the game server for Linux
-        run: cargo build --locked --release -p star-racer-server --target x86_64-unknown-linux-musl
+        run: cargo build --locked --release -p project-racing-server --target x86_64-unknown-linux-musl
 
       - name: Build the web client
-        run: cargo build --locked --profile web -p star-racer-client --target wasm32-unknown-unknown
+        run: cargo build --locked --profile web -p project-racing-client --target wasm32-unknown-unknown
 
       # The same contents deploy/deploy.ps1 stages, so a deployment from a runner and one from the
       # maintainer's machine put the same three things on the server. The fonts are not here
@@ -188,4 +188,4 @@ jobs:
             echo "::error::$WEB_PATH/ws is not proxied to the game server; re-run setup-server.sh on it"
             exit 1
           fi
-          echo "Star Racer is live at $url" >> "$GITHUB_STEP_SUMMARY"
+          echo "Project Racing is live at $url" >> "$GITHUB_STEP_SUMMARY"

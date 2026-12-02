@@ -13,8 +13,8 @@ use std::collections::VecDeque;
 use bevy::color::LinearRgba;
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
-use star_racer_protocol::{CarId, CarLook};
-use star_racer_sim::car::Car;
+use project_racing_protocol::{CarId, CarLook};
+use project_racing_sim::car::Car;
 
 use crate::car_model::NEONS;
 use crate::geometry::Geometry;
@@ -573,7 +573,7 @@ mod tests {
     /// The lists match what the wire allows, and an unknown trail is the first.
     #[test]
     fn the_lists_match_the_wire() {
-        use star_racer_protocol::{CAR_TRAIL_COLORS, CAR_TRAILS};
+        use project_racing_protocol::{CAR_TRAIL_COLORS, CAR_TRAILS};
         assert_eq!(TRAILS.len(), usize::from(CAR_TRAILS));
         assert_eq!(TRAIL_COLORS.len(), usize::from(CAR_TRAIL_COLORS));
         assert_eq!(Effect::of(200), Effect::Ribbon);

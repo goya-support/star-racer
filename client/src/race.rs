@@ -11,10 +11,10 @@ use std::f32::consts::{PI, TAU};
 use bevy::light::NotShadowCaster;
 use bevy::platform::time::Instant;
 use bevy::prelude::*;
-use star_racer_protocol::{CarId, CarLook, CarSnapshot, Snapshot};
-use star_racer_sim::TICK_SECONDS;
-use star_racer_sim::car::Car;
-use star_racer_sim::track::Surface;
+use project_racing_protocol::{CarId, CarLook, CarSnapshot, Snapshot};
+use project_racing_sim::TICK_SECONDS;
+use project_racing_sim::car::Car;
+use project_racing_sim::track::Surface;
 
 use crate::car_model::{self, Livery, Nozzle};
 use crate::lobby::CurrentLobby;

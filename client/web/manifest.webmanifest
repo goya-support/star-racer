@@ -1,6 +1,6 @@
 {
-  "name": "Star Racer",
-  "short_name": "Star Racer",
+  "name": "Project Racing",
+  "short_name": "Project Racing",
   "description": "Online arcade racing, alpha.",
   "start_url": "./",
   "scope": "./",

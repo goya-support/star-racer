@@ -17,8 +17,8 @@ mod panel;
 use std::sync::Arc;
 
 use bevy::prelude::*;
-use star_racer_protocol::ClientMessage;
-use star_racer_sim::track::Track;
+use project_racing_protocol::ClientMessage;
+use project_racing_sim::track::Track;
 
 use self::model::{Closed, Draft};
 use crate::lobby::{Tracks, join_error_text};
@@ -254,7 +254,7 @@ pub fn try_draft(
 }
 
 fn forget_try(mut tracks: ResMut<Tracks>) {
-    tracks.0.remove(star_racer_protocol::TRY_TRACK);
+    tracks.0.remove(project_racing_protocol::TRY_TRACK);
 }
 
 /// `--editor-try`: TRY pressed once, as soon as the draft builds.

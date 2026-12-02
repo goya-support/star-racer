@@ -5,7 +5,7 @@ enregistrement depuis le menu d'accueil jusqu'au moment où tu fais quickplay et
 assez de films pour faire un montage sympa après, que tu feras. Tu te serviras de l'observateur mais
 pas que pour le film. Monte le film avec de la musique techno acid que tu auras fait le plus
 simplement possible"), the game can film itself, and `tools/film/make-film.sh` makes a film of a
-minute and twenty-two seconds out of it: `target/film/star-racer-film.mp4`, 1280×720 at 30 frames a
+minute and twenty-two seconds out of it: `target/film/project-racing-film.mp4`, 1280×720 at 30 frames a
 second, with its own acid techno.
 
 ## Recording what the game draws
@@ -59,7 +59,7 @@ RACER and the site's address (`SITE`, given when the film is made) in the game's
 In v0.1.77, at the user's word ("Refais moi une vidéo de présentation plus courte, sans voir les
 menus [...] Ca doit tenir sous les 20MB limite de discord. Tu mettras la masse bot"),
 `tools/film/make-short.sh` cuts a film of 36.6 seconds at 1920×1080 and 30 frames a second, 18.2
-MB, for Discord: `target/film2/star-racer-short.mp4` (not versioned). No menu: a full grid of
+MB, for Discord: `target/film2/project-racing-short.mp4` (not versioned). No menu: a full grid of
 sixteen cars, its start lights, an S start, the course from above, drifts, a flight over the void,
 cars side by side, and the title.
 
@@ -84,7 +84,7 @@ ones.
 In v0.1.6, at the user's word ("une nouvelle vidéo trailer du jeu, disant que ce sera release le 1er
 janvier 2027, un truc bien monté, bien rythmé, avec une musique qui donne envie, soutenue, presque
 acid trance", then "Elle doit faire 15 secondes" and "Il faut qu'on voie l'interface de race dans
-la vidéo"), `tools/film/make-trailer.sh` makes `target/trailer/star-racer-trailer.mp4` (not
+la vidéo"), `tools/film/make-trailer.sh` makes `target/trailer/project-racing-trailer.mp4` (not
 versioned): 15 seconds at 1920×1080 and 30 frames a second, about 15 MB.
 
 - **The music** (`tools/film/trance.rs`): acid trance at 140 BPM in A minor, 8 bars and the last
@@ -102,4 +102,4 @@ versioned): 15 seconds at 1920×1080 and 30 frames a second, about 15 MB.
   half bars, so every cut falls on the beat: the lights and the start over the build, with 16 RACERS
   and NO BRAKES; a white flash on the drop and the summit leap (FLY); then a cut every half bar,
   drifts, the flight over the void, 300 KM/H, NEW CIRCUIT · CASCADE; and the title over the car past
-  the line, STAR RACER, JANUARY 1, 2027 and the site's address (`SITE`), before a short fade.
+  the line, PROJECT RACING, JANUARY 1, 2027 and the site's address (`SITE`), before a short fade.

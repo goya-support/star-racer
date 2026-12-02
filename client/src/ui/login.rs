@@ -21,8 +21,8 @@ use bevy::prelude::*;
 use bevy::text::EditableText;
 use bevy::ui::InteractionDisabled;
 use bevy::ui_widgets::Activate;
-use star_racer_protocol::ranked::{PLACEMENT_GAMES, Tier};
-use star_racer_protocol::{
+use project_racing_protocol::ranked::{PLACEMENT_GAMES, Tier};
+use project_racing_protocol::{
     ClientMessage, Login, MAX_NICKNAME_CHARS, MAX_PASSWORD_CHARS, MIN_PASSWORD_CHARS,
     PROTOCOL_VERSION, RejectReason, is_valid_nickname, is_valid_password,
 };
@@ -443,7 +443,7 @@ fn spawn_login(
         })
         .with_children(|menu| {
             menu.spawn((
-                Text::new("STAR RACER"),
+                Text::new("PROJECT RACING"),
                 fonts.display(pick(64.0, 34.0)),
                 TextColor(theme::TEXT),
                 TextShadow {
@@ -1553,8 +1553,8 @@ fn rejection_text(reason: &RejectReason) -> String {
 
 #[cfg(test)]
 mod tests {
-    use star_racer_protocol::ranked::RankedProfile;
-    use star_racer_protocol::{CarId, RatingChange};
+    use project_racing_protocol::ranked::RankedProfile;
+    use project_racing_protocol::{CarId, RatingChange};
 
     use super::*;
     use crate::lobby::Queueing;

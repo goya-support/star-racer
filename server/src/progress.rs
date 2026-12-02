@@ -11,7 +11,7 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
-use star_racer_protocol::rewards;
+use project_racing_protocol::rewards;
 use tokio::sync::mpsc;
 use tracing::{error, info, warn};
 
@@ -140,7 +140,7 @@ mod tests {
 
     #[test]
     fn it_is_kept_in_its_file() {
-        let directory = std::env::temp_dir().join(format!("star-racer-progress-{}", std::process::id()));
+        let directory = std::env::temp_dir().join(format!("project-racing-progress-{}", std::process::id()));
         std::fs::create_dir_all(&directory).unwrap();
         let path = directory.join("progress.ron");
         let text = format!(

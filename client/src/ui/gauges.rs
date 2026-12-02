@@ -64,7 +64,7 @@ const THRUST_ARC: (f32, f32) = STACK_ARC;
 const TURBO_ARC: (f32, f32) = STACK_ARC;
 /// Between two charges of the turbo meter, as a share of a charge.
 const TURBO_GAP: f32 = 0.12;
-const TURBO_CHARGES: f32 = star_racer_sim::car::TURBO_CHARGES as f32;
+const TURBO_CHARGES: f32 = project_racing_sim::car::TURBO_CHARGES as f32;
 
 /// The circle's center, as a share of the screen's width and height: a little under the middle,
 /// where the chase camera holds the car.
@@ -153,7 +153,7 @@ impl ArcMaterial {
 
 impl UiMaterial for ArcMaterial {
     fn fragment_shader() -> ShaderRef {
-        "embedded://star_racer_client/ui/arc.wgsl".into()
+        "embedded://project_racing_client/ui/arc.wgsl".into()
     }
 }
 

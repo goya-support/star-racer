@@ -1,4 +1,4 @@
-# Runs Star Racer as run.ps1 does, built in release: every crate fully optimized, as players get it,
+# Runs Project Racing as run.ps1 does, built in release: every crate fully optimized, as players get it,
 # for measuring frame times or playing at full speed. The release build lives in target/release,
 # apart from the debug one, and takes about as long as the first debug build the first time; after
 # that it rebuilds only what changed. Every option of run.ps1 and of the client works here.

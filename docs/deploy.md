@@ -1,6 +1,6 @@
 # Deployment
 
-Star Racer runs on the maintainer's Scaleway machine, at `https://<domain>/`, served at the
+Project Racing runs on the maintainer's Scaleway machine, at `https://<domain>/`, served at the
 root of that domain (see [the machine as it is since 2026-11-17](#the-machine-since-2026-11-17)).
 The site was down for part of 2026-11-17, the machine reinstalled; the old domain no longer
 points at it. The machine is set up once, by a script that lives outside this repository because
@@ -27,7 +27,7 @@ There are two ways to deploy, and they do the same three things to the machine:
   missing), `wasm-bindgen` at the version of `Cargo.lock` and, to shrink the module, `wasm-opt`
   (`cargo install wasm-opt`). It cannot build the Windows game server offered on the site's download
   page, which needs a Windows toolchain: without `--game-only` the Linux one alone is packed, with a
-  warning. The machine of 2026-11-30 takes `--game-only --web-path /star-racer`, so this does not
+  warning. The machine of 2026-11-30 takes `--game-only --web-path /project-racing`, so this does not
   matter there.
 
 All of them build the game server for Linux and the client for the browser, upload them, and run
@@ -38,28 +38,28 @@ All of them build the game server for Linux and the client for the browser, uplo
 `deploy/install.sh` replaces exactly three things:
 
 ```text
-/home/star-racer/star-racer-server   the binary, renamed over the old one
-/home/star-racer/data/               tracks and car tuning, reloaded while it runs
-/var/www/html/star-racer/            the web client: index.html, the bindings, the module
+/home/project-racing/project-racing-server   the binary, renamed over the old one
+/home/project-racing/data/               tracks and car tuning, reloaded while it runs
+/var/www/html/project-racing/            the web client: index.html, the bindings, the module
 ```
 
 then restarts the service and checks it is still up two seconds later, so a binary that dies on
 startup fails the deployment instead of passing for one.
 
-The ranked ladder, `/home/star-racer/ratings.ron`, and the player accounts,
-`/home/star-racer/accounts.ron` (since v0.1.38), and every player's experience,
-`/home/star-racer/progress.ron` (since v0.1.69, see [Rewards](rewards.md)), sit beside them and are
+The ranked ladder, `/home/project-racing/ratings.ron`, and the player accounts,
+`/home/project-racing/accounts.ron` (since v0.1.38), and every player's experience,
+`/home/project-racing/progress.ron` (since v0.1.69, see [Rewards](rewards.md)), sit beside them and are
 not part of a build: a
 deployment restarts the server, which reads them back (see [Quick play and ranked](ranked.md) and
 [Protocol](protocol.md#accounts-and-guests)). The accounts file holds password hashes, never
 passwords, and is the one file on the machine that cannot be lost without locking players out:
 it is worth a copy now and then.
 
-Feedback from the beta panel (since v0.1.5) is kept beside them in `/home/star-racer/feedback.log`,
-and mailed on when `/home/star-racer/mail.netrc` holds the mailbox's login, a file the user writes
+Feedback from the beta panel (since v0.1.5) is kept beside them in `/home/project-racing/feedback.log`,
+and mailed on when `/home/project-racing/mail.netrc` holds the mailbox's login, a file the user writes
 there and nobody else (see [The beta panel and feedback](feedback.md)).
 
-It **never** touches the `star-racer` user, the systemd unit, the Apache configuration, the TLS
+It **never** touches the `project-racing` user, the systemd unit, the Apache configuration, the TLS
 certificate, or anything under the document root that is not its own directory. Those belong to
 the machine, not to the repository: a deployment that rewrote the virtual host could take the
 whole site down, and the game is the least important thing on it. So `install.sh` checks they are
@@ -74,7 +74,7 @@ nobody loading the page gets half a module.
 ## Setting the machine up, once
 
 Not from this repository. The machine serves more than this game, and a script that creates the
-`star-racer` user and edits the shared virtual host is the machine's business rather than one
+`project-racing` user and edits the shared virtual host is the machine's business rather than one
 game's — so it lives with the maintainer, as `~/Documents/setup-server.sh`, and it knows about
 every game on the host.
 
@@ -97,7 +97,7 @@ the certificate then this script, or this script, the certificate, and this scri
 
 It is idempotent, which is also how the machine is changed afterwards: run it again after adding
 a game, moving a port, or getting the certificate. `--dry-run` says what it would change and
-changes nothing; `--only star-racer` restricts it to this game. Anything it overwrites is backed up
+changes nothing; `--only project-racing` restricts it to this game. Anything it overwrites is backed up
 beside itself with a timestamp first, and the virtual host is `configtest`ed before Apache is
 reloaded, then put back as it was if the check fails — a broken configuration there takes down
 every site on the machine, not just the game.
@@ -111,7 +111,7 @@ Generate the pair on your own machine, give the public half to the setup script 
 private half to GitHub:
 
 ```sh
-ssh-keygen -t ed25519 -N "" -C "star-racer deploy" -f ~/.ssh/deploy
+ssh-keygen -t ed25519 -N "" -C "project-racing deploy" -f ~/.ssh/deploy
 ```
 
 In the repository: **Settings → Secrets and variables → Actions → New repository secret**, named
@@ -122,11 +122,11 @@ in the Actions tab by itself. The same key serves the other game's repository.
 ### What the setup script leaves for this game
 
 ```text
-/etc/systemd/system/star-racer.service   its own user, loopback port 8081, RUST_LOG=info
-/etc/apache2/star-racer.conf             the WebSocket proxy, the wasm media type, the directory
+/etc/systemd/system/project-racing.service   its own user, loopback port 8081, RUST_LOG=info
+/etc/apache2/project-racing.conf             the WebSocket proxy, the wasm media type, the directory
 <the TLS virtual host>                   one Include line, inside the SSLEngine block
-/home/star-racer/                        the server's home, owned by the star-racer user
-/var/www/html/star-racer/                where the web client goes
+/home/project-racing/                        the server's home, owned by the project-racing user
+/var/www/html/project-racing/                where the web client goes
 ```
 
 The port is 8081 and not the default 8080, which belongs to the other game on the same machine.
@@ -166,38 +166,61 @@ directory, no site and no downloads around it, and the check fetches `/star-race
 The page plays on `/star-racer/ws`, the server beside it (`settings::game_directory`), and the native
 client's default server is the GitHub variable `GAME_SERVER`, set to that address with its path.
 
+### Renamed project-racing (2026-12-02)
+
+The game is called project-racing for now (the user's word on 2026-12-02: "Le projet est maintenant
+et temporaire project-racing"), served at `/project-racing/` of the machine of 2026-11-30. Since the
+name `install.sh` derives everything from is `project-racing`, the machine follows by hand once,
+before the first deployment under the new name, as it did for Star Racer on 2026-11-11:
+
+- stop and disable `star-racer.service`; make the `project-racing` user, move
+  `/home/star-racer` to `/home/project-racing` (the accounts, the ladder, the progress, the
+  feedback and `mail.netrc` go with it) and give it to that user; the unit
+  `project-racing.service` as above with the new paths, on the same port 8081, enabled;
+- `/etc/apache2/project-racing.conf` as above with `/project-racing` for `/star-racer`, included
+  where the old one was, and `RedirectMatch permanent "^/star-racer(/.*)?$" "/project-racing/"` so
+  the old address leads to the new one; `apache2ctl configtest`, then a reload;
+- `/var/www/html/project-racing/` made, empty: the deployment fills it;
+- then `deploy/deploy.sh --server root@<host> --game-only --web-path /project-racing`, and the
+  `GAME_SERVER` variable pointed at the new path for the native client.
+
+What players keep is not renamed, so nobody loses anything to a temporary name: the native data
+directory (`%APPDATA%\Star Racer\data`), the browser's `star-racer/identity` key, the signing
+context of the handshake (so the protocol did not change) and the installer's id `StarRacer`, which
+installed games update by. The GitHub repository keeps its name.
+
 ### The machine since 2026-11-17
 
 The machine was reinstalled again on 2026-11-17 (Ubuntu 26.04, one core, 950 MB): Apache and a
 certbot certificate for `<domain>` only, its TLS virtual host
 (`sites-available/000-default-le-ssl.conf`) serving `/var/www/html`, plain HTTP redirecting to it,
 and nothing of the game. The game was set up by hand that day, in the setup script's layout: the
-`star-racer` system user and home, `/var/www/html/star-racer/`, and the unit:
+`project-racing` system user and home, `/var/www/html/project-racing/`, and the unit:
 
 ```ini
-# /etc/systemd/system/star-racer.service
+# /etc/systemd/system/project-racing.service
 [Service]
-User=star-racer
-Group=star-racer
-WorkingDirectory=/home/star-racer
-ExecStart=/home/star-racer/star-racer-server --data-dir /home/star-racer/data --port 8081
+User=project-racing
+Group=project-racing
+WorkingDirectory=/home/project-racing
+ExecStart=/home/project-racing/project-racing-server --data-dir /home/project-racing/data --port 8081
 Environment=RUST_LOG=info
 Restart=on-failure
 RestartSec=2
 ```
 
 The game is served at the root of the domain, so the page finds its server at `/ws`. The TLS
-virtual host gained one line, `Include /etc/apache2/star-racer.conf`, after certbot's own (the file
-before it is kept beside it, `.before-star-racer.<date>`), and `proxy` and `proxy_http` were
+virtual host gained one line, `Include /etc/apache2/project-racing.conf`, after certbot's own (the file
+before it is kept beside it, `.before-project-racing.<date>`), and `proxy` and `proxy_http` were
 enabled:
 
 ```apache
-# /etc/apache2/star-racer.conf
-DocumentRoot /var/www/html/star-racer
+# /etc/apache2/project-racing.conf
+DocumentRoot /var/www/html/project-racing
 <Location "/ws">
 	ProxyPass "http://127.0.0.1:8081/ws" upgrade=websocket
 </Location>
-<Directory "/var/www/html/star-racer">
+<Directory "/var/www/html/project-racing">
 	Options -Indexes
 	AllowOverride None
 	Require all granted
@@ -210,7 +233,7 @@ DocumentRoot /var/www/html/star-racer
 On 2026-11-24 the machine was made again by the user (Ubuntu 26.04, 2 cores, 3.9 GB, a disk of
 17 GB, Apache and a certbot certificate for the site's domain only), and the game set up on it by
 hand in exactly the layout above: the user, the home, the web directory, the unit (now with an
-`[Install]` section, enabled so it starts with the machine), `/etc/apache2/star-racer.conf`
+`[Install]` section, enabled so it starts with the machine), `/etc/apache2/project-racing.conf`
 included after certbot's line in `000-default-le-ssl.conf` (the file before kept beside it), and
 `proxy` and `proxy_http` enabled. No `mail.netrc` yet: feedback is kept on the machine, not mailed
 (docs/feedback.md).
@@ -225,14 +248,14 @@ directory and unit as the script's, but wired into Apache the way the other site
 is, which leaves the virtual host certbot wrote untouched:
 
 ```text
-/etc/apache2/conf-available/star-racer.conf   enabled with a2enconf, so every virtual host has it
+/etc/apache2/conf-available/project-racing.conf   enabled with a2enconf, so every virtual host has it
 ```
 
 ```apache
-<Location "/star-racer/ws">
+<Location "/project-racing/ws">
 	ProxyPass "http://127.0.0.1:8081/ws" upgrade=websocket
 </Location>
-<Directory "/var/www/html/star-racer">
+<Directory "/var/www/html/project-racing">
 	Options -Indexes
 	AllowOverride None
 	Require all granted
@@ -254,13 +277,13 @@ same directory, so the page reaches its server at `/ws`
 ([it finds it from its own address](#the-web-client-finds-its-own-server)):
 
 ```text
-/etc/apache2/sites-available/002-plain-star-racer.conf   enabled with a2ensite
+/etc/apache2/sites-available/002-plain-project-racing.conf   enabled with a2ensite
 ```
 
 ```apache
 <VirtualHost *:80>
 	ServerName <domain>
-	DocumentRoot /var/www/html/star-racer
+	DocumentRoot /var/www/html/project-racing
 	<Location "/ws">
 		ProxyPass "http://127.0.0.1:8081/ws" upgrade=websocket
 	</Location>
@@ -297,7 +320,7 @@ is a site with the game inside it, rather than the game alone:
   (`releases/latest/download/...`, [The installer](installer.md)), and the game servers `deploy.ps1`
   packs into `/downloads/`. macOS waits for a release GitHub finds a Mac for, and sends its
   players to the browser meanwhile. From v0.1.7 to v1.0.0-rc5, while GitHub was gone, `deploy.ps1`
-  packed the Windows client itself into `/downloads/star-racer-windows-x86_64.zip`.
+  packed the Windows client itself into `/downloads/project-racing-windows-x86_64.zip`.
 
 `deploy.ps1` lays it out: the site at the root of `web/`, the game in `web/play/`, and the download.
 Until v0.1.14 the page also had the race looping silently behind the title (`media/loop.mp4`) and
@@ -334,7 +357,7 @@ single crate with `-p` where the rest of the project builds the whole workspace.
 ## The web client finds its own server
 
 A page served from the site connects to `wss://<the same host>/<its own directory>/ws` unless the
-address says otherwise. Served at `/star-racer/index.html`, it reaches `/star-racer/ws`, which the
+address says otherwise. Served at `/project-racing/index.html`, it reaches `/project-racing/ws`, which the
 proxy forwards to the game server: a deployed page needs no `?server=` at all. A page served from
 `127.0.0.1` is the exception — there is no proxy in front of a development server — and falls back
 to `ws://127.0.0.1:8080/ws`. `?server=` still overrides both, and so does a server typed in the
@@ -344,12 +367,12 @@ settings. The native client plays on `<domain>` by default, over `wss://` like a
 ## Day to day
 
 ```sh
-systemctl status star-racer        # is it running
-journalctl -u star-racer -f        # what it is doing
-systemctl restart star-racer       # after editing a track or the car by hand
+systemctl status project-racing        # is it running
+journalctl -u project-racing -f        # what it is doing
+systemctl restart project-racing       # after editing a track or the car by hand
 ```
 
-Tracks and `car.ron` in `/home/star-racer/data` are reloaded within a second of being saved, so the
+Tracks and `car.ron` in `/home/project-racing/data` are reloaded within a second of being saved, so the
 car can be tuned on the live server without restarting it. The next deployment overwrites them.
 
 A deployment restarts the server, which drops everyone connected and ends any race in progress.

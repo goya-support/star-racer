@@ -19,8 +19,8 @@ use std::collections::HashMap;
 use bevy::color::LinearRgba;
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
-use star_racer_protocol::{CAR_MARK_COLORS, CarId, CarLook, LobbyPhase};
-use star_racer_sim::car::Car;
+use project_racing_protocol::{CAR_MARK_COLORS, CarId, CarLook, LobbyPhase};
+use project_racing_sim::car::Car;
 
 use crate::geometry::Geometry;
 use crate::lobby::CurrentLobby;

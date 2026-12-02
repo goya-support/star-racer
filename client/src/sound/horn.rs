@@ -176,7 +176,7 @@ pub fn horn(horn: u8) -> Recorded {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use star_racer_protocol::CAR_HORNS;
+    use project_racing_protocol::CAR_HORNS;
 
     /// Every horn is heard, stays in range, starts and ends silent, and none is the same as another.
     #[test]

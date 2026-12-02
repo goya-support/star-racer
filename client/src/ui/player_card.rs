@@ -8,8 +8,8 @@
 //! who the player is.
 
 use bevy::prelude::*;
-use star_racer_protocol::ranked::{PLACEMENT_GAMES, Tier};
-use star_racer_protocol::{LobbyPhase, rewards};
+use project_racing_protocol::ranked::{PLACEMENT_GAMES, Tier};
+use project_racing_protocol::{LobbyPhase, rewards};
 
 use super::safe_area::SafeInset;
 use super::theme::{self, Fonts};
@@ -297,7 +297,7 @@ fn update(
 
 #[cfg(test)]
 mod tests {
-    use star_racer_protocol::ranked::RankedProfile;
+    use project_racing_protocol::ranked::RankedProfile;
 
     use super::*;
 

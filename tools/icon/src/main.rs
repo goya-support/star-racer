@@ -1,8 +1,8 @@
 //! Renders the logos in `logo/` to the images the game and the studio use (docs/logo.md):
 //!
-//! - from `logo/star-racer.svg`, the game's: `site/favicon.png` (64 px), the site's and the game
+//! - from `logo/project-racing.svg`, the game's: `site/favicon.png` (64 px), the site's and the game
 //!   page's tab icon; `client/web/icon.png` (512) and `client/web/icon-192.png`, the page's home
-//!   screen icons; `logo/star-racer.png` (1024); and `logo/star-racer.ico`, the Windows program's,
+//!   screen icons; `logo/project-racing.png` (1024); and `logo/project-racing.ico`, the Windows program's,
 //!   its shortcut's and its installer's, holding 16 to 256 px so Windows never scales one itself;
 //! - from `logo/studio.svg`, the studio's: `logo/studio.png` (1024).
 
@@ -11,12 +11,12 @@ use std::fs;
 use resvg::{tiny_skia, usvg};
 
 fn main() {
-    let game = load("logo/star-racer.svg");
+    let game = load("logo/project-racing.svg");
     for (path, size) in [
         ("site/favicon.png", 64),
         ("client/web/icon.png", 512),
         ("client/web/icon-192.png", 192),
-        ("logo/star-racer.png", 1024),
+        ("logo/project-racing.png", 1024),
     ] {
         write_png(&game, path, size);
     }
@@ -25,9 +25,9 @@ fn main() {
         let image = ico::IconImage::from_rgba_data(size, size, straight(&render(&game, size)));
         icon.add_entry(ico::IconDirEntry::encode(&image).expect("encodes the size"));
     }
-    icon.write(fs::File::create("logo/star-racer.ico").expect("creates the icon"))
+    icon.write(fs::File::create("logo/project-racing.ico").expect("creates the icon"))
         .expect("writes the icon");
-    println!("logo/star-racer.ico (16 to 256 px)");
+    println!("logo/project-racing.ico (16 to 256 px)");
 
     write_png(&load("logo/studio.svg"), "logo/studio.png", 1024);
 }

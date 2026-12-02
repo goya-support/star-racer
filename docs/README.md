@@ -1,6 +1,6 @@
 # Documentation
 
-The reasoned technical decisions behind Star Racer. `CLAUDE.md` holds the working rules and
+The reasoned technical decisions behind Project Racing. `CLAUDE.md` holds the working rules and
 the current status; these pages explain *why* the code looks the way it does.
 
 - [To do](todo.md) — what has been asked for and is not done yet, in order.
