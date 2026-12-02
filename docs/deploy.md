@@ -179,7 +179,9 @@ before the first deployment under the new name, as it did for Star Racer on 2026
   `project-racing.service` as above with the new paths, on the same port 8081, enabled;
 - `/etc/apache2/project-racing.conf` as above with `/project-racing` for `/star-racer`, included
   where the old one was, and `RedirectMatch permanent "^/star-racer(/.*)?$" "/project-racing/"` so
-  the old address leads to the new one; `apache2ctl configtest`, then a reload;
+  the old address leads to the new one, and `ProxyPass /star-racer/ws http://127.0.0.1:8081/ws
+  upgrade=websocket` kept before it, since a WebSocket does not follow a redirect and the first
+  Android APK (docs/android.md) plays on `/star-racer/ws`; `apache2ctl configtest`, then a reload;
 - `/var/www/html/project-racing/` made, empty: the deployment fills it;
 - then `deploy/deploy.sh --server root@<host> --game-only --web-path /project-racing`, and the
   `GAME_SERVER` variable pointed at the new path for the native client.

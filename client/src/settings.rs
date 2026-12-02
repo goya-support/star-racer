@@ -482,7 +482,12 @@ pub fn read() -> Settings {
         safe_area: Option<SafeArea>,
     }
 
-    let args = Args::parse();
+    // An Android app is started with no command line: every option has its default there.
+    let args = if cfg!(target_os = "android") {
+        Args::parse_from(["project-racing-client"])
+    } else {
+        Args::parse()
+    };
     let identity = match args.identity {
         Some(dir) => IdentityStore::in_dir(dir),
         None => IdentityStore::default_dir().expect("no user data directory, use --identity"),
@@ -524,7 +529,8 @@ pub fn read() -> Settings {
             clean: args.clean,
             feedback: args.feedback,
         },
-        touch: args.touch,
+        // A phone is a touchscreen: the on-screen controls and the menus laid out for a thumb.
+        touch: args.touch || cfg!(target_os = "android"),
         lang: args.lang,
         latency: args.latency,
         capture: args.capture.map(|path| (path, capture_delay)),

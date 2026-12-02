@@ -11,6 +11,7 @@ the last two run only by hand, from the Actions tab.
 | `test-server.yml` | The server, protocol, simulation and logger tests pass: encoding, authentication, lobbies, an autopilot lapping every shipped track, and a real server driven over WebSocket (see [Architecture](architecture.md#testing)). |
 | `build-client-native.yml` | The desktop client compiles on Linux, tests included. It is the one workflow that installs system packages: Bevy links against ALSA, udev, Wayland, xkbcommon and X11, and a runner image carries none of their `-dev` halves. |
 | `build-client-wasm.yml` | The client compiles for the browser. |
+| `build-android.yml` | The Android app builds: the native library, then the APK, kept as the run's artifact ([The Android app](android.md)). |
 | `deploy.yml` | The commit is playable at the old address (see [Deploying](#deploying)). |
 | `release.yml` | On a `v*` tag: the client for Windows, Linux and macOS, released for download (see [Releases](releases.md)). |
 

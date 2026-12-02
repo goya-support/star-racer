@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["client", "logger", "protocol", "server", "sim"]
+members = ["android", "client", "logger", "protocol", "server", "sim"]
 
 [workspace.dependencies]
 anyhow = "1.0.104"
@@ -38,4 +38,12 @@ opt-level = "s"
 lto = "fat"
 codegen-units = 1
 panic = "abort"
+strip = true
+
+# The Android app's native library (docs/android.md): optimized for speed as a release is, a phone
+# being the slowest machine the game runs on, and stripped of its symbols. No link-time
+# optimization: fat ran out of memory linking all of Bevy at once in the session that set this up,
+# and thin made the library no smaller (92 MB against 88). Compressed in the APK, it is 31 MB.
+[profile.android]
+inherits = "release"
 strip = true

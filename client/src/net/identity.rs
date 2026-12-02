@@ -16,6 +16,7 @@ mod platform {
     use std::fs;
     use std::path::PathBuf;
 
+    #[cfg(not(target_os = "android"))]
     use directories::ProjectDirs;
 
     use super::*;
@@ -32,8 +33,20 @@ mod platform {
         }
 
         /// The user data directory (`%APPDATA%\Star Racer\data` on Windows).
+        /// On Android, the app's own files directory, which only it can read and which goes
+        /// with it when it is uninstalled.
         pub fn default_dir() -> Option<Self> {
-            ProjectDirs::from("", "", "Star Racer").map(|dirs| Self(dirs.data_dir().to_path_buf()))
+            #[cfg(target_os = "android")]
+            {
+                bevy::android::ANDROID_APP
+                    .get()
+                    .and_then(|app| app.internal_data_path())
+                    .map(Self)
+            }
+            #[cfg(not(target_os = "android"))]
+            {
+                ProjectDirs::from("", "", "Star Racer").map(|dirs| Self(dirs.data_dir().to_path_buf()))
+            }
         }
 
         pub fn load_or_create(&self) -> Result<SigningKey> {
