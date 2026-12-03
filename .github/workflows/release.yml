@@ -5,24 +5,57 @@
 # for an existing tag.
 # Manual only since 2026-11-17: the global rule for every repository is a CI without
 # deployment for now, so a pushed tag no longer releases on its own; start it by hand with the tag.
+# Since v1.0.0-rc.36 the tag need not exist: the cloud sessions Claude works from cannot push tags,
+# so the first job makes it, on the commit titled "vX.Y.Z: ..." (every commit is a version), and
+# with no tag given it takes main's version from client/Cargo.toml.
 name: Release
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: The version tag to build and release, such as v0.1.41
-        required: true
+        description: The version to release, such as v1.0.0-rc.35 (empty for the version main is at)
+        required: false
 
 permissions:
   contents: write
 
 env:
   CARGO_TERM_COLOR: always
-  TAG: ${{ github.event.inputs.tag || github.ref_name }}
 
 jobs:
+  tag:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+      - id: tag
+        env:
+          WANTED: ${{ github.event.inputs.tag }}
+        run: |
+          tag="$WANTED"
+          if [ -z "$tag" ]; then
+            tag="v$(sed -n 's/^version = "\(.*\)"$/\1/p' client/Cargo.toml | head -1)"
+          fi
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "$tag exists"
+          else
+            commit=$(git log --format=%H --grep="^$tag: " -1 main)
+            [ -n "$commit" ] || { echo "::error::no commit on main is titled '$tag: ...'"; exit 1; }
+            git tag "$tag" "$commit"
+            git push origin "refs/tags/$tag"
+            echo "$tag made on $commit"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: tag
+    env:
+      TAG: ${{ needs.tag.outputs.tag }}
     strategy:
       fail-fast: false
       matrix:
@@ -133,9 +166,10 @@ jobs:
 
   # The Android app (docs/android.md), built by its own workflow and attached with the rest.
   android:
+    needs: tag
     uses: ./.github/workflows/build-android.yml
     with:
-      tag: ${{ github.event.inputs.tag || github.ref_name }}
+      tag: ${{ needs.tag.outputs.tag }}
       release_build: true
     secrets: inherit
 
@@ -144,9 +178,11 @@ jobs:
   # release without macOS over none on 2026-11-24 ("Oui, sans macOS"). Windows and Linux are still
   # required.
   release:
-    needs: [build, android]
-    if: ${{ !cancelled() }}
+    needs: [tag, build, android]
+    if: ${{ !cancelled() && needs.tag.result == 'success' }}
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.tag.outputs.tag }}
     steps:
       - uses: actions/download-artifact@v4
         with:
