@@ -166,13 +166,32 @@ directory, no site and no downloads around it, and the check fetches `/star-race
 The page plays on `/star-racer/ws`, the server beside it (`settings::game_directory`), and the native
 client's default server is the GitHub variable `GAME_SERVER`, set to that address with its path.
 
+### The machine since 2026-12-02
+
+The machine was made again on 2026-12-02, about 15:00: Ubuntu 26.04, one core, 950 MB, a disk of
+8 GB, Apache with a certbot certificate for the domain, a page at the document root and another
+game of the user's, project-mmo, on 8082. Nothing of this game was left on it, the accounts,
+ladder and progress of the machine before included. It was found so on 2026-12-03 by the
+**Inspect the machine** workflow (`.github/workflows/inspect-machine.yml`), which lists what is
+there without changing anything: the user had no PC, so neither a shell on the machine nor
+`deploy.sh` was at hand, and every look at the machine goes through GitHub's runners.
+
+Since v1.0.0-rc.33 the Deploy workflow sets such a machine up itself: `deploy/setup.sh`, run
+before `install.sh`, makes the `project-racing` user and home, `/var/www/html/project-racing/`,
+the unit (the server on 127.0.0.1:8081) and `/etc/apache2/project-racing.conf`, included in the
+TLS virtual host before the first other game's Include or proxy, with `apache2ctl configtest` and
+the virtual host put back if it fails; once that is done it does nothing. The conf also keeps
+`/star-racer/ws` proxied to the server, for the first Android APK, and redirects `/star-racer`'s
+pages to `/project-racing/`. The workflow's key is one made for it on 2026-12-02, which the user
+added to the machine.
+
 ### Renamed project-racing (2026-12-02)
 
 The game is called project-racing for now (the user's word on 2026-12-02: "Le projet est maintenant
 et temporaire project-racing"), served at `/project-racing/` of the machine of 2026-11-30. Since the
 name `install.sh` derives everything from is `project-racing`, the machine follows once, before
-the first deployment under the new name. Since v1.0.0-rc.32 `deploy/migrate.sh` does it, run by the
-Deploy workflow before `install.sh` (the user has no PC for a while, so deployments go through
+the first deployment under the new name. From v1.0.0-rc.32 `deploy/migrate.sh` was to do it, run by the
+Deploy workflow before `install.sh`, but the machine was made again before it ran (see above) (the user has no PC for a while, so deployments go through
 GitHub; the workflow's key is one made for it that day, added to the machine by the user from
 Scaleway's console); it does nothing once the move is done:
 
