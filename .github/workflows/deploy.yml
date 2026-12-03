@@ -123,11 +123,25 @@ jobs:
           cp deploy/setup.sh target/deploy/
           cp "target/x86_64-unknown-linux-musl/release/$NAME-server" target/deploy/
           cp -r server/data target/deploy/data
-          cp client/web/* target/deploy/web/
-          wasm-bindgen --target web --no-typescript --out-dir target/deploy/web \
+          # The site at the root of the game's web path (site/, docs/deploy.md#the-site), the game
+          # inside it at play/, which plays on the server one level up (settings::game_directory).
+          cp -r site/. target/deploy/web/
+          mkdir -p target/deploy/web/play target/deploy/web/downloads
+          cp client/web/* target/deploy/web/play/
+          wasm-bindgen --target web --no-typescript --out-dir target/deploy/web/play \
             --out-name "$NAME-client" \
             "target/wasm32-unknown-unknown/web/$NAME-client.wasm"
-          module="target/deploy/web/${NAME}-client_bg.wasm"
+          # The game server for whoever wants their own (download.html#server): the Linux one, the
+          # static binary the machine runs, with its data, README and license. No Windows one here.
+          package=target/package/$NAME-server
+          rm -rf target/package && mkdir -p "$package"
+          install -m 755 "target/x86_64-unknown-linux-musl/release/$NAME-server" "$package/"
+          cp -r server/data "$package/data"
+          cp LICENSE "$package/"
+          cp deploy/server-readme.txt "$package/README.txt"
+          tar -czf "target/deploy/web/downloads/$NAME-server-linux-x86_64.tar.gz" -C target/package \
+            --owner=0 --group=0 "$NAME-server"
+          module="target/deploy/web/play/${NAME}-client_bg.wasm"
           before=$(stat -c%s "$module")
           # The `web` profile strips the section naming the WebAssembly features the module
           # uses, so they are named here: the ones Rust turns on for this target.
@@ -178,7 +192,7 @@ jobs:
         run: |
           url="https://$HOST$WEB_PATH/"
           page=$(curl -fsS -o /dev/null -w '%{http_code}' "$url")
-          type=$(curl -fsSI "${url}${NAME}-client_bg.wasm" | tr -d '\r' \
+          type=$(curl -fsSI "${url}play/${NAME}-client_bg.wasm" | tr -d '\r' \
             | awk -F': ' 'tolower($1) == "content-type" { print $2 }')
           # Apache answers 404 when nothing proxies this path, and the game server answers 400 to
           # a request that is not a WebSocket upgrade. So 404 is the one that means broken.

@@ -11,6 +11,15 @@ on:
       tag:
         description: A released version tag to attach the APK to, such as v1.0.0-rc.30 (empty for none)
         required: false
+  # Called by the Release workflow, which attaches the APK itself with the other builds.
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: false
+      release_build:
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -24,7 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.inputs.tag || github.ref }}
+          ref: ${{ inputs.tag || github.ref }}
 
       - uses: actions/setup-java@v4
         with:
@@ -86,9 +95,9 @@ jobs:
           path: target/android/project-racing-android.apk
 
       - name: Attach to the release
-        if: github.event.inputs.tag != ''
+        if: inputs.tag != '' && !inputs.release_build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "${{ github.event.inputs.tag }}" target/android/project-racing-android.apk \
+          gh release upload "${{ inputs.tag }}" target/android/project-racing-android.apk \
             --repo "${{ github.repository }}" --clobber

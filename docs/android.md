@@ -48,7 +48,9 @@ against 31).
 
 The **Build Android app** workflow (`.github/workflows/build-android.yml`) runs it on every push to
 `main` and keeps the APK as the run's artifact; started by hand with a released tag, it also
-attaches the APK to that release as `project-racing-android.apk`.
+attaches the APK to that release as `project-racing-android.apk`. Since v1.0.0-rc.35 the Release workflow calls it too, so every release
+carries the APK, which the site's download page links to
+(`releases/latest/download/project-racing-android.apk`).
 
 ## Signing
 

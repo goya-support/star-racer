@@ -185,6 +185,14 @@ the virtual host put back if it fails; once that is done it does nothing. The co
 pages to `/project-racing/`. The workflow's key is one made for it on 2026-12-02, which the user
 added to the machine.
 
+Since v1.0.0-rc.35 the Deploy workflow puts the site there again, at the user's word on
+2026-12-03 (asked whether to bring the home page back, "Oui"): `site/` at `/project-racing/`, the
+game inside it at `/project-racing/play/` (it plays on `/project-racing/ws`, one level up), and the
+Linux game server packed into `downloads/`, as `deploy.sh` does without `--game-only`. The site's
+links are relative, since it is no longer served at a domain's root; its downloads point at the
+latest GitHub release of `primo-games/project-racing`, Android's APK among them; the Windows game
+server, which needs a Windows build, is shown as coming back.
+
 ### Renamed project-racing (2026-12-02)
 
 The game is called project-racing for now (the user's word on 2026-12-02: "Le projet est maintenant
