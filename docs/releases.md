@@ -26,8 +26,9 @@ versions that only record a deployment. A tag can be released again by hand from
 Since v1.0.0-rc.36 the tag need not be pushed first: the cloud sessions Claude worked from in
 December 2026 could not push tags (the session's git proxy answers 403), so the workflow's first
 job makes the tag itself, on the commit of `main` titled `vX.Y.Z: ...`, and with no tag given it
-releases the version `client/Cargo.toml` holds on `main`. Every release also carries the Android
-APK since v1.0.0-rc.35 ([The Android app](android.md)).
+releases the version `client/Cargo.toml` holds on `main`. From v1.0.0-rc.35 to v1.0.0-rc.37 every release
+also carried the Android APK; not since v1.0.0-rc.38, the game no longer being offered on phones
+([The Android app](android.md)).
 
 ## What the Release workflow does
 

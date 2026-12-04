@@ -123,10 +123,6 @@
        href="https://github.com/primo-games/project-racing/releases/latest/download/project-racing-linux-x86_64.tar.gz">
       <strong>Linux</strong><span>64-bit · .tar.gz</span>
     </a>
-    <a class="download" data-os="android"
-       href="https://github.com/primo-games/project-racing/releases/latest/download/project-racing-android.apk">
-      <strong>Android</strong><span>64-bit phones · .apk</span>
-    </a>
     <div class="download unavailable" data-os="macos">
       <strong>macOS</strong><span>coming back soon</span>
     </div>
@@ -135,9 +131,7 @@
       no administrator, puts Project Racing in the Start menu and on the desktop, and updates itself
       when a new version comes out. The build is not signed yet: Windows asks before running the
       installer the first time ("More info", then "Run anyway"). On Linux, unpack it and start
-      <code>project-racing-client</code>. On Android, open the downloaded APK and let the phone
-      install it (it asks to allow apps from this source the first time); it needs Android 8.0 or
-      later. It plays on the same server as this site, with a gamepad, a
+      <code>project-racing-client</code>. It plays on the same server as this site, with a gamepad, a
       keyboard or both; on macOS, the browser version runs the same game, against the same players.
     </p>
   </div>
@@ -191,8 +185,7 @@
   <script>
     // The visitor's own system stands out.
     const agent = navigator.userAgent;
-    const os = /Android/.test(agent) ? "android"
-      : /Windows/.test(agent) ? "windows"
+    const os = /Windows/.test(agent) ? "windows"
       : /Mac OS X|Macintosh/.test(agent) ? "macos"
       : /Linux|X11/.test(agent) ? "linux" : null;
     if (os) {

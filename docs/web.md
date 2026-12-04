@@ -338,3 +338,14 @@ and driving a lap shows three console lines, all three the audio notice below.
   is a notice and not a fault. Removing
   it would mean not building `AudioPlugin` until a gesture, which Bevy cannot do after startup --
   the game would have to ship without sound in the browser. Left as it is, deliberately.
+
+## Not on phones
+
+Since v1.0.0-rc.38, at the user's word on 2026-12-04 ("On ne propose plus le jeu sur mobile"),
+the game is not offered on phones and tablets. The game's page (`client/web/index.html`) tells
+one apart before anything loads, by a touchscreen with no mouse (`pointer: coarse` without
+`any-pointer: fine`) or a mobile system in the user agent, and shows "PROJECT RACING IS PLAYED ON
+A COMPUTER" with a link back to the site instead of loading the module; the site's PLAY buttons
+say "Play on a computer" there, and the download page no longer offers the Android app. The touch
+interface stays in the client, unused by default: a laptop with a touchscreen and a mouse still
+plays with the mouse and keys, and `?touch` still forces it for whoever wants to look at it.

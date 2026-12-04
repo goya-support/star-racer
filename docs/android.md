@@ -1,5 +1,11 @@
 # The Android app
 
+**Not offered since v1.0.0-rc.38**: at the user's word on 2026-12-04, "On ne propose plus le jeu
+sur mobile" (asked, all of it: neither the app nor the browser on a phone). The APK is no longer
+built on every push nor attached to releases, and the site no longer links to it; the code stays,
+and the Build Android app workflow can still be started by hand. On a phone or a tablet the game's
+page says it is played on a computer instead of loading ([Web build](web.md#not-on-phones)).
+
 Since v1.0.0-rc.31 the game is also a native Android app, at the user's word on 2026-12-02 ("tu me
 fais une appli Android du jeu stp, car je n'ai plus de pc pour quelques temps"; asked, they chose
 the native game over a page wrapped in a WebView). It is the same Bevy client as the desktop
@@ -48,9 +54,8 @@ against 31).
 
 The **Build Android app** workflow (`.github/workflows/build-android.yml`) runs it on every push to
 `main` and keeps the APK as the run's artifact; started by hand with a released tag, it also
-attaches the APK to that release as `project-racing-android.apk`. Since v1.0.0-rc.35 the Release workflow calls it too, so every release
-carries the APK, which the site's download page links to
-(`releases/latest/download/project-racing-android.apk`).
+attaches the APK to that release as `project-racing-android.apk`. From v1.0.0-rc.35 to v1.0.0-rc.37 the Release workflow called it too,
+so every release carried the APK, which the site's download page linked to.
 
 ## Signing
 

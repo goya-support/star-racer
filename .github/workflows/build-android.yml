@@ -3,9 +3,10 @@
 # GitHub release as project-racing-android.apk, the name the download links use.
 name: Build Android app
 
+# Since v1.0.0-rc.38 the game is not offered on phones (the user's word on 2026-12-04: "On ne
+# propose plus le jeu sur mobile"): no longer built on every push nor attached to releases, kept
+# to be started by hand should it come back.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       tag:

@@ -6,7 +6,6 @@
 [![Build client (wasm)](https://github.com/joko-games/star-racer/actions/workflows/build-client-wasm.yml/badge.svg)](https://github.com/joko-games/star-racer/actions/workflows/build-client-wasm.yml)
 [![Deploy](https://github.com/joko-games/star-racer/actions/workflows/deploy.yml/badge.svg)](https://github.com/joko-games/star-racer/actions/workflows/deploy.yml)
 [![Release](https://github.com/joko-games/star-racer/actions/workflows/release.yml/badge.svg)](https://github.com/joko-games/star-racer/actions/workflows/release.yml)
-[![Build Android app](https://github.com/joko-games/star-racer/actions/workflows/build-android.yml/badge.svg)](https://github.com/joko-games/star-racer/actions/workflows/build-android.yml)
 
 An online multiplayer racing game written in Rust with [Bevy](https://bevy.org). A game by **Joko Games**.
 The graphics are deliberately geometric.
