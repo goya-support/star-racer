@@ -29,8 +29,9 @@
     // (the user's word "la voiture est savonneuse dans ses trajectoires"): let go, the wheel comes
     // back in a tenth of a second, the path no longer turning on 0.4 s after the stick. 17 since
     // v1.0.0-rc.24, with the weight below (the user's word "les trajectoires doivent faire plus
-    // naturelles et plus lourdes").
-    steering_rate: 17.0,
+    // naturelles et plus lourdes"). 20 since v1.0.0-rc.37, calibrated on a phone (the user's word
+    // that the car was slow to turn in and turned on after the thumb let go).
+    steering_rate: 20.0,
     // Degrees per second per second: the car's weight. Its rotation changes no faster than this,
     // gathering steadily from the very tick the steering moves and dying away the same way when the
     // stick lets go, so the car carries on round a little. Small corrections never meet it; a full
@@ -40,8 +41,12 @@
     // half lock and went on turning long after the stick, which the user found soapy; now 1.6 and
     // 2.3 at full lock, and the turn stops with the wheel. 360 since v1.0.0-rc.24, the user finding
     // it light: half lock reaches its rate in a quarter of a second instead of 0.15, and the path
-    // turns 3.4 degrees on after letting go (2.4 at 600, 6 at 200), the slide unchanged.
-    yaw_acceleration: 360.0,
+    // turns 3.4 degrees on after letting go (2.4 at 600, 6 at 200), the slide unchanged. 480 since
+    // v1.0.0-rc.37, with steering_rate 20, calibrated on a phone: at 0.43 of full lock, a thumb on
+    // a button's middle, the rotation is there in 0.10 s rather than 0.13 and turns on 1.7 degrees
+    // after letting go rather than 2.1; at 0.82, the hardest a thumb asks for, 0.13 s rather than
+    // 0.17 and 4.9 degrees rather than 6.6 (docs/simulation.md#the-phone-calibrated).
+    yaw_acceleration: 480.0,
     // Per second: how quickly sliding dies out while gripping. Lower lets the car's weight carry it
     // further to the outside of a turn before it follows its nose. Drifting is not affected: a
     // drift goes where the stick says. At 11.6 the travel trails the nose by 3.4 degrees at half

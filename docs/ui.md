@@ -377,7 +377,7 @@ RESET TO DEFAULTS puts back everything the dialog holds.
 | --- | --- | --- |
 | Steering thumb | left, right | Which hand steers is a habit, and left-handed players' is the other one. Swapped, the whole layout is mirrored, so the turbo branch still points to the middle of the screen, where the thumb folds. |
 | Size of the controls | small (85 %), medium, large (120 %) | Hands and screens differ more than the 400-unit layout can average: a small phone wants its corners back, a tablet wants reach. Everything scales from its corner, margins included. |
-| Steering | gentle, normal, sharp | How far out full lock is: at the rim of a button, on its outer part (three quarters on its middle, the default), or from its middle outward. It is the stick's travel, for a thumb. |
+| Steering | gentle, normal, sharp | How far out the hardest turn is: at the rim of a button (a third of full lock on its middle), on its outer part (0.43 on its middle, the default), or a little past its middle (0.56). It is the stick's travel, for a thumb. |
 | Vibration | on, off | Some phones buzz loudly, and it costs battery. |
 
 Considered and left out: moving each control freely (a layout editor is a screen of its own, and
@@ -539,13 +539,20 @@ changes beyond sizes:
 `ui/touch.rs` draws them and reads them. Where they are, how large and how sharp is the
 player's to say (see [Settings](#settings)); what follows describes them as they come. Two buttons in the bottom left steer, and **where the
 thumb rests on them is how hard**, as a stick's angle is on a gamepad: nothing on the gap between
-them, three quarters on the middle of a button, full lock from 66 units out, on its outer part,
-and evenly in between. A mark follows the thumb along the buttons, and each lights up as hard as
-the car turns its way. The first version told the car left or right and nothing between, and at
-top speed full lock held for 0.4 s breaks the car into a drift (measured with the shipped tuning,
-which grips up to 80 % of full lock and breaks away from 85 %): on a phone every turn held a
-moment became a drift. Three quarters, where a thumb lands on a button, is a hard turn that
-still grips; pressing outward is the deliberate way into a drift, as is the drift branch.
+them, then growing faster than in proportion (`STEER_CURVE` 1.3) as the thumb rolls outward: a
+little under half lock (0.43) on the middle of a button, small corrections on its inner part,
+and from 80 units out, on its outer part, the hardest turn a thumb asks for, `STEER_MAX`, 0.82 of
+full lock. A mark follows the thumb along the buttons, and each lights up as hard as the car
+turns its way. The first version told the car left or right and nothing between, and at top
+speed full lock held for 0.4 s breaks the car into a drift: on a phone every turn held a moment
+became a drift. Until v1.0.0-rc.37 the turn grew in proportion, three quarters on the middle of a
+button and full lock from 66 units out, pressing outward being the way into a drift; the user,
+calibrating the handling on a phone on 2026-12-04, found it all or nothing, slow to turn in,
+turning on after the thumb let go and sliding out. Measured, the path hardly slid while the car
+gripped; but the car breaks into a drift by itself from about 87 % of full lock, which a thumb a
+little past a button's middle asked for, and those drifts ran wide and turned on for half a
+second after letting go. A thumb now turns as hard as the car grips and no harder, and lands on a
+button with a moderate turn; the drift is the drift branch's.
 
 In the bottom right is a **cross**: touching it anywhere accelerates -- there is no brake, so the
 throttle is simply wherever the thumb lands -- and sliding from its hub onto a branch calls that

@@ -1045,6 +1045,31 @@ Inputs are quantized (booleans to accelerate, to drift, to fire the turbo, to ju
 an `i8` for steering) before they reach the simulation. They are a few bytes on the wire, and both sides simulate from the same integers
 instead of floats that could differ in their last bits.
 
+### The phone, calibrated
+
+v1.0.0-rc.37, the user's word on 2026-12-04, starting to calibrate the handling from a phone (the
+Android app): "A la fois ça peut savonner a la fois ça peut paraître rigide hors drift". Asked,
+soapy was all three of slow to turn in, turning on after the thumb let go and sliding out, and
+rigid was all or nothing. Measured at top speed on an open road with rc.36's tuning, a gripping
+car hardly slid (0.4 degree of path at half lock, 0.7 at 0.85); what slid was a drift nobody had
+asked for: the car breaks away by itself from about 87 % of full lock, and a thumb a little past a
+button's middle asked for 90 %. Such a drift turned on 14 degrees and for almost half a second
+after the thumb let go, against 5.6 for three quarters lock gripping.
+
+- **On the phone** (`ui/touch.rs`, [Interface](ui.md#the-controls-over-the-race)): the hardest
+  turn a thumb asks for is 0.82 of full lock, as hard as the car grips and no harder, and the turn
+  grows faster than in proportion as the thumb rolls outward, 0.43 on a button's middle where it
+  was 0.75. The drift is the drift branch's.
+- **For everyone** (`car.ron`): `steering_rate` 17 to 20 and `yaw_acceleration` 360 to 480, the
+  weight of rc.24 lightened a quarter. At 0.43 the rotation is there in 0.10 s rather than 0.13
+  and turns on 1.7 degrees after letting go rather than 2.1; at 0.82, 0.13 s rather than 0.17 and
+  4.9 degrees rather than 6.6. A drift broken into at full lock has turned 33.6 degrees by half a
+  second (31.2).
+
+To be judged on the phone: the curve (`STEER_CURVE`, `STEER_MAX`, `STEER_FULL` at the head of
+`touch.rs`, and the steering sensitivity in the settings), and the weight in `car.ron`, which the
+**Tune the car** workflow puts online in a minute.
+
 ### Steering from each device
 
 The simulation takes one number for the steering, from full left to full right, and three kinds
@@ -1168,6 +1193,10 @@ second of every save, so the
 feel can be tuned while driving, without recompiling or reconnecting (see
 [Game data](architecture.md#game-data)).
 `CarTuning::validate` rejects values that would break the simulation, such as a zero radius.
+
+Since v1.0.0-rc.37 the **Tune the car** workflow (`.github/workflows/tune.yml`) puts `main`'s
+`car.ron` on the machine and nothing else, in about a minute, for calibrating in rounds while the
+user has no PC; the clients follow, the tuning being sent to them with the lobby's state.
 
 ## Autopilot
 

@@ -3575,7 +3575,10 @@ mod tests {
         let ((held_lost, held_charge), (_, tapped_charge)) = (held_for(usize::MAX), held_for(3));
         assert!(held_lost > -0.5, "held, the drift lost {held_lost} m/s in a second");
         near("held, charge against a tap's", held_charge / tapped_charge, 1.67, 0.1);
-        for (seconds, body, path) in [(0.5, 20.3, 31.2), (0.75, 38.0, 49.5)] {
+        // Since v1.0.0-rc.37 the car turns in a little quicker (`yaw_acceleration` 480 and
+        // `steering_rate` 20, docs/simulation.md#the-phone-calibrated), so a drift broken into
+        // has turned 33.6 degrees by half a second rather than 31.2.
+        for (seconds, body, path) in [(0.5, 20.3, 33.6), (0.75, 38.0, 49.5)] {
             let (b, p) = drift(0, seconds);
             near(&format!("broken into, body at {seconds} s"), b, body, 2.0);
             near(&format!("broken into, path at {seconds} s"), p, path, 2.0);

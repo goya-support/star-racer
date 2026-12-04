@@ -46,11 +46,19 @@ const STEER_GAP: f32 = 14.0;
 const STEER_SPAN: f32 = STEER_RADIUS + STEER_GAP / 2.0;
 /// Within this of the gap's middle, a thumb steers straight on.
 const STEER_DEAD: f32 = 6.0;
-/// From this far out, full lock: the outer part of a button. Its middle, `STEER_SPAN` out, steers
-/// at three quarters, a hard turn that still grips at top speed: with the shipped tuning the car
-/// breaks away into a drift from about 85 % of full lock, after 0.6 s of it. So a thumb resting
-/// on a button turns, and a thumb pressed outward drifts.
-const STEER_FULL: f32 = 66.0;
+/// From this far out, the hardest turn a thumb asks for: the outer part of a button.
+const STEER_FULL: f32 = 80.0;
+/// The hardest turn a thumb asks for, as a share of full lock (since v1.0.0-rc.37, the user's word
+/// on 2026-12-04 that the phone's steering felt all or nothing, soapy and sliding out): with the
+/// shipped tuning the car breaks away into a drift by itself from about 87 % of full lock, and on a
+/// phone a thumb a little past a button's middle asked for that, so every firm turn became a drift
+/// that ran the car wide and turned on for half a second after the thumb let go. A thumb now turns
+/// as hard as the car grips and no harder; a drift is the drift branch's.
+const STEER_MAX: f32 = 0.82;
+/// How the turn grows as the thumb rolls outward: more than 1 keeps the inner part of a button for
+/// small corrections, a thumb resting on its middle asking for about 0.43 of full lock, where the
+/// straight line asked for 0.75 and a thumb landing on a button turned hard at once.
+const STEER_CURVE: f32 = 1.3;
 /// How far above the buttons a thumb still steers, and above the cross still accelerates: a
 /// thumb wanders, and these corners have nothing else in them.
 const ZONE_ABOVE: f32 = 70.0;
@@ -198,12 +206,12 @@ impl ControlSize {
 /// How far the steering thumb has to roll outward for full lock.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum Sensitivity {
-    /// Full lock at the outer rim of a button: its middle turns at a little over half lock.
+    /// The hardest turn at the outer rim of a button, its middle at about a third of full lock.
     Gentle,
-    /// Full lock on the outer part of a button, three quarters on its middle.
+    /// The hardest turn on the outer part of a button, its middle at about 0.43.
     #[default]
     Normal,
-    /// Full lock from the middle of a button outward.
+    /// The hardest turn a little past the middle of a button, its middle at about 0.57.
     Sharp,
 }
 
@@ -211,9 +219,9 @@ impl Sensitivity {
     /// From this far out of the gap between the buttons, in medium-sized units, full lock.
     fn full(self) -> f32 {
         match self {
-            Self::Gentle => 88.0,
+            Self::Gentle => 95.0,
             Self::Normal => STEER_FULL,
-            Self::Sharp => STEER_SPAN,
+            Self::Sharp => 66.0,
         }
     }
 
@@ -363,11 +371,12 @@ impl TouchControls {
 }
 
 /// How hard a thumb resting `offset` from the middle of the gap between the buttons steers, and
-/// which way: nothing on the gap, then in proportion up to full lock `full` out. At the normal
-/// sensitivity that is three quarters on the middle of a button and full lock on its outer part.
+/// which way: nothing on the gap, then growing along `STEER_CURVE` up to `STEER_MAX`, `full` out.
+/// At the normal sensitivity that is about 0.43 of full lock on the middle of a button and the
+/// hardest turn that still grips on its outer part.
 fn steering_at(offset: f32, full: f32) -> f32 {
     let amount = ((offset.abs() - STEER_DEAD) / (full - STEER_DEAD)).clamp(0.0, 1.0);
-    amount.copysign(offset)
+    (amount.powf(STEER_CURVE) * STEER_MAX).copysign(offset)
 }
 
 /// A branch of the cross, named by the way the thumb slides to reach it.
@@ -1011,8 +1020,8 @@ mod tests {
         let right_button = mirrored(button(false));
         let left_button = mirrored(button(true));
         assert!(right_button.x > left_button.x);
-        assert!(close(read_with(options, [right_button]).steer(), 0.75));
-        assert!(close(read_with(options, [left_button]).steer(), -0.75));
+        assert!(close(read_with(options, [right_button]).steer(), middle()));
+        assert!(close(read_with(options, [left_button]).steer(), -middle()));
         assert_eq!(read_with(options, [left_button]).thumb, Some(-STEER_SPAN));
 
         let unswapped_hub = hub();
@@ -1035,7 +1044,7 @@ mod tests {
             let at = |medium: Vec2| {
                 Vec2::new(medium.x * scale, SCREEN.y - (SCREEN.y - medium.y) * scale)
             };
-            assert!(close(read_with(options, [at(button(true))]).steer(), 0.75));
+            assert!(close(read_with(options, [at(button(true))]).steer(), middle()));
             assert_eq!(read_with(options, [at(gap())]).steer(), 0.0);
         }
         // The cross grows from its corner.
@@ -1054,14 +1063,17 @@ mod tests {
             steering,
             ..default()
         };
-        let middle = read_with(with(Sensitivity::Gentle), [button(true)]).steer();
-        assert!(middle > 0.5 && middle < 0.6, "{middle}");
-        assert_eq!(
-            read_with(with(Sensitivity::Sharp), [button(true)]).steer(),
-            1.0
-        );
+        let gentle = read_with(with(Sensitivity::Gentle), [button(true)]).steer();
+        let sharp = read_with(with(Sensitivity::Sharp), [button(true)]).steer();
+        assert!(gentle > 0.3 && gentle < middle(), "{gentle}");
+        assert!(sharp > middle() && sharp < STEER_MAX, "{sharp}");
         let rim = button(true) + Vec2::X * STEER_RADIUS;
-        assert_eq!(read_with(with(Sensitivity::Gentle), [rim]).steer(), 1.0);
+        assert_eq!(read_with(with(Sensitivity::Gentle), [rim]).steer(), STEER_MAX);
+    }
+
+    /// How hard a thumb on the middle of a button steers, at the normal sensitivity.
+    fn middle() -> f32 {
+        steering_at(STEER_SPAN, STEER_FULL)
     }
 
     fn close(a: f32, b: f32) -> bool {
@@ -1111,22 +1123,25 @@ mod tests {
         }
     }
 
-    /// Where the thumb rests is how hard the car turns: nothing on the gap, three quarters on the
-    /// middle of a button, which still grips at top speed, full lock on its outer part.
+    /// Where the thumb rests is how hard the car turns: nothing on the gap, a little under half
+    /// lock on the middle of a button, the hardest turn that still grips on its outer part, and
+    /// never as far as the car breaking into a drift by itself.
     #[test]
     fn the_steering_is_graded_by_where_the_thumb_rests() {
         let gap = gap();
         assert_eq!(read([gap]).steer(), 0.0);
         assert_eq!(read([gap + Vec2::X * (STEER_DEAD - 1.0)]).steer(), 0.0);
-        assert!(close(read([button(false)]).steer(), -0.75));
-        assert!(close(read([button(true)]).steer(), 0.75));
-        let between = read([gap + Vec2::X * STEER_SPAN / 2.0]).steer();
-        assert!(between > 0.2 && between < 0.5, "{between}");
-        assert_eq!(read([gap - Vec2::X * STEER_FULL]).steer(), -1.0);
-        assert_eq!(read([button(true) + Vec2::X * STEER_RADIUS]).steer(), 1.0);
+        assert!(middle() > 0.4 && middle() < 0.47, "{}", middle());
+        assert!(close(read([button(false)]).steer(), -middle()));
+        assert!(close(read([button(true)]).steer(), middle()));
+        // The inner part of a button is for small corrections.
+        let inner = read([gap + Vec2::X * STEER_SPAN / 3.0]).steer();
+        assert!(inner > 0.05 && inner < 0.2, "{inner}");
+        assert_eq!(read([gap - Vec2::X * STEER_FULL]).steer(), -STEER_MAX);
+        assert_eq!(read([button(true) + Vec2::X * STEER_RADIUS]).steer(), STEER_MAX);
         // Past the buttons on either side, and above them: still steering, as hard as it goes.
-        assert_eq!(read([Vec2::new(4.0, SCREEN.y - 10.0)]).steer(), -1.0);
-        assert_eq!(read([Vec2::new(SCREEN.x * 0.45, gap.y)]).steer(), 1.0);
+        assert_eq!(read([Vec2::new(4.0, SCREEN.y - 10.0)]).steer(), -STEER_MAX);
+        assert_eq!(read([Vec2::new(SCREEN.x * 0.45, gap.y)]).steer(), STEER_MAX);
         assert!(read([button(false) - Vec2::Y * (STEER_RADIUS + ZONE_ABOVE - 2.0)]).steer() < 0.0);
         // Up by the speed, nothing.
         assert_eq!(read([Vec2::new(button(false).x, 40.0)]).steer(), 0.0);
@@ -1135,7 +1150,7 @@ mod tests {
     #[test]
     fn one_thumb_steers_while_the_other_drifts() {
         let controls = read([button(false), hub() + Vec2::new(0.0, -REACH + 6.0)]);
-        assert!(close(controls.steer(), -0.75));
+        assert!(close(controls.steer(), -middle()));
         assert!(controls.accelerating() && controls.drifting());
     }
 
@@ -1143,8 +1158,8 @@ mod tests {
     /// rather than the two cancelling out into a car going straight into the wall.
     #[test]
     fn the_last_thumb_down_steers() {
-        assert!(close(read([button(false), button(true)]).steer(), 0.75));
-        assert!(close(read([button(true), button(false)]).steer(), -0.75));
+        assert!(close(read([button(false), button(true)]).steer(), middle()));
+        assert!(close(read([button(true), button(false)]).steer(), -middle()));
     }
 
     /// A graze buzzes nothing; a hit buzzes longer the more speed it took, within what a phone
