@@ -2,8 +2,14 @@
 
 Six GitHub workflows in `.github/workflows/`, each with a badge of its own in the README. Four
 check a commit; the fifth puts it online; the sixth, `release.yml`, builds the desktop client for a
-version tag and publishes it as a GitHub release (see [Releases](releases.md)). Since 2026-11-17, the user's global rule "Tous les repos maintiennent une CI github sans deploy pour l'instant",
-the last two run only by hand, from the Actions tab.
+version tag and publishes it as a GitHub release (see [Releases](releases.md)). `release.yml` runs only by hand, from the Actions tab; `deploy.yml` runs on every push to `main`
+and by hand (see [Branches](#branches)).
+
+## Branches
+
+Since 2026-12-05 (the user's global cycle), work goes on `dev`: a push to `dev` runs the four
+checks and deploys nothing. Once they are green and the user approves, `dev` is merged into `main`,
+and that push deploys.
 
 | Workflow | What it proves |
 | --- | --- |
@@ -15,7 +21,7 @@ the last two run only by hand, from the Actions tab.
 | `deploy.yml` | The commit is playable at the old address (see [Deploying](#deploying)). |
 | `release.yml` | On a `v*` tag: the client for Windows, Linux and macOS, released for download (see [Releases](releases.md)). |
 
-The four checks run on every push to `main`, on every pull request, and by hand. They build the
+The four checks run on every push to `dev` or `main`, on every pull request, and by hand. They build the
 **dev profile** with `CARGO_PROFILE_DEV_DEBUG=0`: a check only needs to know the code compiles,
 and debug info is the expensive half of a build. Local work builds the same dev profile, so a
 release-only compilation error would slip past both — which is one reason the deployment builds
@@ -38,7 +44,8 @@ is why the deployment is gated and serialized rather than merely automatic.
 
 ## Deploying
 
-`deploy.yml` runs on demand only (it ran on every push to `main` until 2026-11-17), in two jobs.
+`deploy.yml` runs on every push to `main` and on demand (it was on demand only from 2026-11-17 to
+2026-12-05), in two jobs.
 
 The first runs the same tests as `test-server.yml`, restoring that workflow's cache without ever
 writing to it. Nothing goes online on a red test. The second cross-compiles the server to
